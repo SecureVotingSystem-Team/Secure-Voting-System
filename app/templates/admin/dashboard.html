@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard - Secure Voting System</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            background: #17202a;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+        }
+
+        .header p {
+            margin-bottom: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin-top: 6px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .primary {
+            background: #2471a3;
+            color: white;
+        }
+
+        .danger {
+            background: #c0392b;
+            color: white;
+        }
+
+        .warning {
+            background: #d68910;
+            color: white;
+        }
+
+        .success {
+            background: #229954;
+            color: white;
+        }
+
+        .election {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .candidate {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .candidate:last-child {
+            border-bottom: none;
+        }
+
+        .vote-number {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .flash {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+
+        .top-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .inline-form {
+            display: inline;
+        }
+
+
+/* Phase 3: Operational monitoring dashboard */
+
+.monitor-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.monitor-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 18px;
+}
+
+.monitor-item h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: #334155;
+}
+
+.monitor-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #17202a;
+    margin-bottom: 8px;
+}
+
+.monitor-status {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.monitor-status.healthy {
+    color: #15803d;
+}
+
+.monitor-status.warning {
+    color: #a16207;
+}
+
+.monitor-status.critical {
+    color: #b91c1c;
+}
+
+.monitor-status.unknown,
+.monitor-status.stale {
+    color: #64748b;
+}
+
+.monitor-meta {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 12px;
+}
+
+.monitor-refresh {
+    background: #2471a3;
+    color: white;
+    margin-top: 12px;
+}
+
+
+/* Phase 4: Incident alerts and history */
+
+.incident-summary {
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.incident-table-wrap {
+    overflow-x: auto;
+}
+
+.incident-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.incident-table th,
+.incident-table td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.incident-table th {
+    background: #f1f5f9;
+}
+
+.incident-severity {
+    font-weight: bold;
+}
+
+.incident-severity.warning {
+    color: #a16207;
+}
+
+.incident-severity.critical {
+    color: #b91c1c;
+}
+
+.incident-state.active {
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+.incident-state.resolved {
+    color: #15803d;
+}
+
+.incident-muted {
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Phase 4: incident status visibility */
+.incident-current-state { margin: 10px 0; font-size: 14px; font-weight: bold; }
+.incident-current-state.stale { color: #a16207; }
+.incident-current-state.healthy { color: #15803d; }
+.incident-current-state.unknown { color: #64748b; }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- ======================================================
+     HEADER
+====================================================== -->
+
+<div class="header">
+
+    <h1>Admin Dashboard</h1>
+
+    <p>
+        Secure Voting System Administration
+    </p>
+
+</div>
+
+
+<div class="container">
+<p><a href="{{ url_for('admin.cloud_dashboard') }}">Open Election Cloud Dashboard</a></p>
+<!-- AI ADMIN ASSISTANT -->
+<div class="card" id="ai-assistant">
+
+    <h2>AI Admin Assistant</h2>
+
+    <p>
+        Ask questions about application features,
+        election configuration, and system information.
+    </p>
+
+    <input
+        type="hidden"
+        id="aiCsrfToken"
+        value="{{ session['admin_ai_csrf'] }}"
+    >
+
+    <div
+        id="aiChatMessages"
+        style="min-height:120px; max-height:300px; overflow-y:auto;
+               padding:12px; border:1px solid #ddd;
+               border-radius:6px; margin-bottom:12px;"
+    >
+        <p><strong>AI Assistant:</strong> Hello! How can I help you?</p>
+    </div>
+
+    <textarea
+        id="aiQuestion"
+        rows="3"
+        maxlength="1000"
+        placeholder="Ask an administrative question..."
+    ></textarea>
+
+    <button
+        type="button"
+        class="primary"
+        id="aiSendButton"
+        onclick="sendAIQuestion()"
+    >
+        Send Question
+    </button>
+
+    <p id="aiStatus" aria-live="polite"></p>
+
+    <small>
+        AI assistance is read-only. It does not make voting,
+        authentication, election-result, or fraud decisions.
+    </small>
+
+</div>
+
+
+<!-- ======================================================
+     FLASH MESSAGES
+====================================================== -->
+
+{% with messages = get_flashed_messages() %}
+
+    {% if messages %}
+
+        {% for message in messages %}
+
+            <div class="flash">
+                {{ message }}
+            </div>
+
+        {% endfor %}
+
+    {% endif %}
+
+{% endwith %}
+
+
+<!-- ======================================================
+     ADMIN ACTIONS
+====================================================== -->
+
+<div class="card">
+
+    <h2>Administration</h2>
+
+    
+
+    
+
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+
+        
+
+        
+
+        
+
+        
+
+    </div>
+
+
+    <div class="top-buttons"
+         style="display: flex; flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap;">
+
+        <!-- ADMIN LOGOUT BUTTON -->
+        <form
+            action="{{ url_for('auth.logout') }}"
+            method="POST"
+            class="inline-form"
+            style="margin: 0;"
+        >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button
+                type="submit"
+                class="danger"
+                style="margin: 0;"
+            >
+                ADMIN LOGOUT
+            </button>
+        </form>
+
+        <!-- DELETE ALL IMAGES BUTTON -->
+        <form
+            action="{{ url_for('cctv.delete_all_violation_images') }}"
+            method="POST"
+            class="inline-form"
+            style="margin: 0;"
+            onsubmit="return confirm('WARNING: This will permanently delete ALL CCTV violation images. Continue?');"
+        >
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <button
+                type="submit"
+                style="background: #b02a37; color: white; border: none; padding: 10px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; margin: 0;"
+            >
+                DELETE ALL IMAGES
+            </button>
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- CCTV VIOLATION IMAGES -->
+<div class="card">
+    <h2>CCTV Violation Images</h2>
+
+    <p>
+        Review possible phone detections captured during voting.
+        Images indicate possible violations and should be reviewed
+        by an administrator before any decision is made.
+    </p>
+
+    {% if violation_images %}
+        <div style="
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        ">
+            {% for image in violation_images %}
+                <div style="
+                    background: #f8f9fa;
+                    border: 1px solid #ddd;
+                    border-radius: 8px;
+                    padding: 12px;
+                ">
+                    <img
+                        src="{{ url_for(
+                            'cctv.violation_image',
+                            filename=image.filename
+                        ) }}"
+                        alt="Possible phone detection snapshot"
+                        loading="lazy"
+                        style="
+                            width: 100%;
+                            height: auto;
+                            border-radius: 5px;
+                        "
+                    >
+
+                    <p>
+                        <strong>Detection:</strong>
+                        Possible phone detected
+                    </p>
+
+                    <p>
+                        <strong>Time:</strong>
+                        {{ image.timestamp }}
+                    </p>
+
+                    <form method="POST"
+                          action="{{ url_for('cctv.delete_violation_image', filename=image.filename) }}"
+                          onsubmit="return confirm('Delete this violation image permanently?');"
+                          style="margin-top: 12px;">
+                        {% if csrf_token is defined %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+                        <button type="submit"
+                                style="background: #dc3545; color: white; border: none; padding: 10px 16px; border-radius: 5px; cursor: pointer;">
+                            Delete Image
+                        </button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No violation images have been recorded yet.</p>
+    {% endif %}
+</div>
+
+<!-- ======================================================
+     ADD ELECTION
+====================================================== -->
+
+<div class="card">
+
+    <h2>Add New Election</h2>
+
+    <form
+        action="{{ url_for('admin.create_election') }}"
+        method="POST"
+    >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>
+            Election Name
+        </label>
+
+        <input
+            type="text"
+            name="title"
+            placeholder="Example: Student Council Election 2026"
+            required
+        >
+
+
+        <label>
+            Description
+        </label>
+
+        <textarea
+            name="description"
+            rows="4"
+            placeholder="Enter election description"
+        ></textarea>
+
+
+        <label>
+            Start Date and Time
+        </label>
+
+        <input
+            type="datetime-local"
+            name="start_date"
+            required
+        >
+
+
+        <label>
+            End Date and Time
+        </label>
+
+        <input
+            type="datetime-local"
+            name="end_date"
+            required
+        >
+
+
+        <label>
+            Election Status
+        </label>
+
+        
+        <select name="status">
+
+            <option value="draft">
+                Draft
+            </option>
+
+            <option value="active">
+                Active
+            </option>
+
+            <option value="closed">
+                Closed
+            </option>
+
+        </select>
+
+
+        <button
+            type="submit"
+            class="primary"
+        >
+            ADD ELECTION
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ======================================================
+     ELECTIONS
+====================================================== -->
+
+
+
+
+{% if aggregate_stats is defined %}
+
+<div class="card" id="liveFirebaseOverview">
+
+    <h2>Firebase Synchronization Overview</h2>
+
+    <p>System-wide final results monitoring</p>
+
+    <div style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+                gap:15px;
+                margin:20px 0;">
+
+        {% for label, value in [
+            ('Total Local Votes', aggregate_stats.total_votes),
+            ('Synchronized Elections', aggregate_stats.synced),
+            ('Pending Verification', aggregate_stats.pending),
+            ('Privacy Restricted', aggregate_stats.privacy_restricted),
+            ('Final Results Conflict', aggregate_stats.conflicts),
+            ('Invalid Elections', aggregate_stats.invalid),
+            ('Other Blocked Exports', aggregate_stats.blocked),
+            ('Other Verification Errors', aggregate_stats.errors),
+            ('Cloud Export', 'Enabled' if aggregate_stats.enabled else 'Disabled'),
+            ('Background Worker', 'Running' if aggregate_stats.worker_running else 'Stopped')
+        ] %}
+
+        <div style="border:1px solid #64748b;
+                    border-radius:10px;
+                    padding:15px;
+                    text-align:center;">
+
+            <p>{{ label }}</p>
+            <h2>{{ value }}</h2>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p>
+        Last Confirmed Synchronization:
+        {{ aggregate_stats.last_success or 'Awaiting verification' }}
+    </p>
+
+
+    <hr style="margin:20px 0;">
+
+    <h3>Operational Health</h3>
+
+    <p>
+        <strong>Worker Health:</strong>
+        {{ aggregate_stats.worker_health }}
+    </p>
+
+    <p>
+        <strong>Worker Heartbeat Age:</strong>
+
+        {% if aggregate_stats.heartbeat_age is not none %}
+            {{ aggregate_stats.heartbeat_age }} seconds
+        {% else %}
+            Not yet recorded
+        {% endif %}
+    </p>
+
+    <p>
+        <strong>Cloud Connectivity Evidence:</strong>
+        {{ aggregate_stats.cloud_evidence }}
+    </p>
+
+    <p>
+        <strong>Last Cloud Verification Age:</strong>
+
+        {% if aggregate_stats.cloud_age is not none %}
+            {{ aggregate_stats.cloud_age }} seconds
+        {% else %}
+            Not yet verified
+        {% endif %}
+    </p>
+
+    <small>
+        Worker heartbeat measures reporting progress.
+        Recent cloud verification is historical evidence,
+        not a guarantee of current connectivity.
+    </small>
+
+    <p>
+        Monitoring reflects verification during the current application session.
+    </p>
+
+    <p>
+        For individual election results, open the Election Cloud Dashboard.
+    </p>
+
+</div>
+
+{% endif %}
+
+{% if evm_sync_stats is defined and evm_sync_stats %}
+
+<div class="card">
+
+    <h2>Firebase Synchronization Status</h2>
+
+    <p>Local EVM synchronization records</p>
+
+    <div style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+                gap:15px;
+                margin:20px 0;">
+
+        {% for label, value in [
+            ('Total EVM Votes', evm_sync_stats.total),
+            ('Synchronized', evm_sync_stats.synced),
+            ('Pending', evm_sync_stats.pending),
+            ('Failed', evm_sync_stats.failed)
+        ] %}
+
+        <div style="border:1px solid #64748b;
+                    border-radius:10px;
+                    padding:15px;
+                    text-align:center;">
+
+            <p>{{ label }}</p>
+            <h2>{{ value }}</h2>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p>
+        Synchronization Progress:
+        <strong>{{ evm_sync_stats.percentage }}%</strong>
+    </p>
+
+    <progress
+        value="{{ evm_sync_stats.percentage }}"
+        max="100"
+        style="width:100%;height:18px;">
+    </progress>
+
+    <p>
+        Election Status:
+        <strong>{{ evm_sync_stats.election_status | upper }}</strong>
+    </p>
+
+    <p>
+        Minimum Ballot Requirement:
+        <strong>{{ evm_sync_stats.total }} / 10</strong>
+    </p>
+
+    <p>
+        Candidate Totals:
+
+        {% if evm_sync_stats.election_status != 'closed' %}
+            Waiting for election closure
+        {% elif not evm_sync_stats.minimum_ballots_met %}
+            Insufficient ballots for publication
+        {% else %}
+            Subject to final privacy and synchronization checks
+        {% endif %}
+    </p>
+
+</div>
+
+{% endif %}
+
+
+{% set archived_items = election_data
+    | selectattr('election.is_archived') | list %}
+
+
+<div class="card">
+
+    <h2>Archived Elections</h2>
+
+    <p>
+        Archived elections retain all historical votes
+        and results.
+    </p>
+
+    {% for item in archived_items %}
+
+        {% set election = item.election %}
+
+        <div class="election">
+
+            <h3>{{ election.title }}</h3>
+
+            <p><strong>Status:</strong> CLOSED</p>
+
+            <p><strong>Archive Status:</strong> Archived</p>
+
+            <p><strong>Start:</strong>
+                {{ election.start_date }}</p>
+
+            <p><strong>End:</strong>
+                {{ election.end_date }}</p>
+
+            <form
+                action="{{ url_for('admin.restore_election',
+                                   election_id=election.id) }}"
+                method="POST"
+                onsubmit="return confirm(
+                    'Restore this election to Election Management?'
+                );"
+            >
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        style="background:#15803d;color:white;">
+                    RESTORE ELECTION
+                </button>
+
+            </form>
+
+        </div>
+
+    {% else %}
+
+        <p>No archived elections.</p>
+
+    {% endfor %}
+
+</div>
+
+<div class="card">
+
+    <h2>Election Management</h2>
+
+    {% set archived_items = election_data
+        | selectattr('election.is_archived') | list %}
+
+    {% set election_data = election_data
+        | rejectattr('election.is_archived') | list %}
+
+
+
+    {% if election_data %}
+
+
+        {% for item in election_data %}
+
+            {% set election = item.election %}
+
+
+            <div class="election">
+
+
+                <!-- ELECTION TITLE -->
+
+                <h2>
+                    {{ election.title }}
+                </h2>
+
+
+                <p>
+                    {{ election.description or
+                       "No description provided." }}
+                </p>
+
+
+                <p>
+                    <strong>Start:</strong>
+                    {{ election.start_date }}
+                </p>
+
+
+                <p>
+                    <strong>End:</strong>
+                    {{ election.end_date }}
+                </p>
+
+
+                <p class="status" data-live-election="{{ election.id }}">
+
+                    Status:
+
+                    {% if election.status == "active" %}
+
+                        <span style="color: green;">
+                            ACTIVE
+                        </span>
+
+                    {% elif election.status == "closed" %}
+
+                        <span style="color: red;">
+                            CLOSED
+                        </span>
+
+                    {% else %}
+
+                        <span>
+                            DRAFT
+                        </span>
+
+                    {% endif %}
+
+                </p>
+
+
+
+                {% if config.get("VOTE_CLOUD_DEMO_ENABLED", false)
+                    and election.title == "FICTIONAL CLOUD VOTING DEMO"
+                    and election.status == "draft" %}
+
+                <div style="
+                    border: 1px solid #d97706;
+                    border-radius: 8px;
+                    padding: 15px;
+                    margin: 15px 0;
+                ">
+
+                    <h3>Fictional Cloud Voting Authorization</h3>
+
+                    <p>
+                        College demonstration only.
+                        Never use real voter or candidate information.
+                    </p>
+
+                    <form
+                        action="{{ url_for(
+                            'admin.authorize_cloud_demo',
+                            election_id=election.id
+                        ) }}"
+                        method="POST"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="fictional_confirmation"
+                                value="yes"
+                                required
+                            >
+
+                            I confirm that this election uses
+                            fictional voters and candidates only.
+
+                        </label>
+
+                        <p>
+                            Demonstration candidate choices and
+                            receipt serials will be stored together
+                            in the cloud. This is not suitable for
+                            real secret-ballot elections.
+                        </p>
+
+                        <button
+                            type="submit"
+                            class="success"
+                        >
+                            AUTHORIZE FICTIONAL ELECTION
+                        </button>
+
+                    </form>
+
+                </div>
+
+                {% endif %}
+
+                <!-- ==================================================
+                     CHANGE STATUS
+                =================================================== -->
+
+                <form
+                    action="{{
+                        url_for(
+                            'admin.change_election_status',
+                            election_id=election.id
+                        )
+                    }}"
+                    method="POST"
+                >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <label>
+                        Change Election Status
+                    </label>
+
+                    <select name="status" data-live-status-select="{{ election.id }}">
+
+                        <option
+                            value="draft"
+                            {% if election.status == "draft" %}
+                            selected
+                            {% endif %}
+                        >
+                            Draft
+                        </option>
+
+                        <option
+                            value="active"
+                            {% if election.status == "active" %}
+                            selected
+                            {% endif %}
+                        >
+                            Active
+                        </option>
+
+                        <option
+                            value="closed"
+                            {% if election.status == "closed" %}
+                            selected
+                            {% endif %}
+                        >
+                            Closed
+                        </option>
+
+                    </select>
+
+
+                    <button
+                        type="submit"
+                        class="warning"
+                    >
+                        UPDATE STATUS
+                    </button>
+
+                </form>
+
+
+                <hr>
+
+
+                <!-- ==================================================
+                     ADD CANDIDATE
+                =================================================== -->
+
+                <h3>
+                    Add Candidate
+                </h3>
+
+                <form
+                    action="{{
+                        url_for(
+                            'admin.add_candidate',
+                            election_id=election.id
+                        )
+                    }}"
+                    method="POST"
+                >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <input
+                        type="text"
+                        name="name"
+                        placeholder="Candidate name"
+                        required
+                    >
+
+                    <button
+                        type="submit"
+                        class="success"
+                    >
+                        ADD CANDIDATE
+                    </button>
+
+                </form>
+
+
+                <!-- ==================================================
+                     CANDIDATES AND RESULTS
+                =================================================== -->
+
+                <h3>
+                    Candidates & Vote Results
+                </h3>
+
+
+                {% if item.results %}
+
+
+                    {% for result in item.results %}
+
+                        <div class="candidate">
+
+
+                            <div>
+
+                                <strong>
+                                    {{ result.candidate.name }}
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span class="vote-number">
+                                    {{ result.votes }}
+                                </span>
+
+                                votes
+
+
+                                {% if result.votes == 0 %}
+
+                                    <form
+                                        action="{{
+                                            url_for(
+                                                'admin.remove_candidate',
+                                                candidate_id=
+                                                    result.candidate.id
+                                            )
+                                        }}"
+                                        method="POST"
+                                        class="inline-form"
+                                        onsubmit="return confirm(
+                                            'Remove this candidate?'
+                                        );"
+                                    >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                        <button
+                                            type="submit"
+                                            class="danger"
+                                        >
+                                            REMOVE
+                                        </button>
+
+                                    </form>
+
+                                {% endif %}
+
+                            </div>
+
+
+                        </div>
+
+                    {% endfor %}
+
+
+                {% else %}
+
+                    <p>
+                        No candidates have been added yet.
+                    </p>
+
+                {% endif %}
+
+
+                <!-- ==================================================
+                     TOTAL VOTES
+                =================================================== -->
+
+                <div
+                    style="
+                        margin-top:20px;
+                        padding:15px;
+                        background:#eef2f3;
+                        border-radius:6px;
+                    "
+                >
+
+                    <strong>
+                        TOTAL VOTES:
+                    </strong>
+
+                    <span class="vote-number">
+                        {{ item.total_votes }}
+                    </span>
+
+                </div>
+
+
+                <!-- ==================================================
+                     REMOVE ELECTION
+                =================================================== -->
+
+                <div
+                    style="
+                        margin-top:20px;
+                    "
+                >
+
+                    <form
+                        action="{{
+                            url_for(
+                                'admin.remove_election',
+                                election_id=election.id
+                            )
+                        }}"
+                        method="POST"
+                        onsubmit="return confirm(
+                            'Are you sure you want to remove this election?'
+                        );"
+                    >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button
+                            type="submit"
+                            class="danger"
+                        >
+                            REMOVE ELECTION
+                        </button>
+
+                    </form>
+
+    {% if election.status == "closed"
+          and election.privacy_mode == "secret" %}
+
+    <form
+        action="{{ url_for('admin.archive_election',
+                           election_id=election.id) }}"
+        method="POST"
+        style="margin-top:10px;"
+        onsubmit="return confirm(
+            'Archive this election? All votes and results will be preserved.'
+        );"
+    >
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button type="submit"
+                style="background:#b45309;color:white;">
+            ARCHIVE ELECTION
+        </button>
+    </form>
+
+    {% endif %}
+
+
+
+                </div>
+
+
+            </div>
+
+
+        {% endfor %}
+
+
+    {% else %}
+
+        <p>
+            No elections have been created yet.
+        </p>
+
+    {% endif %}
+
+</div>
+
+
+</div>
+
+<hr>
+
+<div class="danger-zone">
+
+    <h2>Danger Zone</h2>
+
+    <p>
+        This button will remove all registered voter test records.
+    </p>
+
+    <p>
+        It will delete:
+    </p>
+
+    <ul>
+        <li>All voter accounts</li>
+        <li>All biometric/passkey registrations</li>
+        <li>All voter participation records</li>
+        <li>All recorded votes</li>
+    </ul>
+
+    <p>
+        It will keep:
+    </p>
+
+    <ul>
+        <li>Admin accounts</li>
+        <li>Elections</li>
+        <li>Candidates</li>
+    </ul>
+
+    <form
+        method="POST"
+        action="{{ url_for('admin.reset_voter_data') }}"
+        onsubmit="return confirmReset();"
+    >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="resetConfirmation">
+            Type <strong>RESET</strong> to confirm:
+        </label>
+
+        <br><br>
+
+        <input
+            type="text"
+            id="resetConfirmation"
+            name="confirmation"
+            placeholder="Type RESET"
+            required
+        >
+
+        <br><br>
+
+        <button type="submit">
+            RESET / REMOVE ALL VOTER RECORDS
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+function formatAIResponse(text) {
+    const container = document.createElement("div");
+    container.style.whiteSpace = "normal";
+
+    // Remove unwanted backslashes before bullet markers.
+    const lines = String(text)
+        .replace(/\\\*/g, "*")
+        .split(/\r?\n/);
+
+    let list = null;
+
+    function appendInline(parent, value) {
+        const parts = value.split(/(\*\*.*?\*\*)/g);
+
+        parts.forEach(part => {
+            const match = part.match(/^\*\*(.*?)\*\*$/);
+
+            if (match) {
+                const strong = document.createElement("strong");
+                strong.textContent = match[1];
+                parent.appendChild(strong);
+            } else {
+                parent.appendChild(
+                    document.createTextNode(part)
+                );
+            }
+        });
+    }
+
+    lines.forEach(line => {
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+            list = null;
+            return;
+        }
+
+        const bullet = trimmed.match(/^(?:\*|-|•)\s+(.+)$/);
+
+        if (bullet) {
+            if (!list) {
+                list = document.createElement("ul");
+                list.style.paddingLeft = "22px";
+                container.appendChild(list);
+            }
+
+            const li = document.createElement("li");
+            appendInline(li, bullet[1]);
+            list.appendChild(li);
+
+        } else {
+            list = null;
+
+            const p = document.createElement("p");
+            p.style.margin = "5px 0";
+            appendInline(p, trimmed);
+            container.appendChild(p);
+        }
+    });
+
+    return container;
+}
+
+
+async function sendAIQuestion() {
+
+    const input = document.getElementById("aiQuestion");
+    const messages = document.getElementById("aiChatMessages");
+    const status = document.getElementById("aiStatus");
+    const button = document.getElementById("aiSendButton");
+
+    const question = input.value.trim();
+
+    if (!question) {
+        status.textContent = "Please enter a question.";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "AI Assistant is thinking...";
+
+    const userMessage = document.createElement("p");
+    userMessage.textContent = "You: " + question;
+    messages.appendChild(userMessage);
+
+    try {
+
+        const response = await fetch(
+            "{{ url_for('admin.admin_ai_chat') }}",
+            {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type": "application/json",
+                    "X-CSRF-Token": document.getElementById(
+                        "aiCsrfToken"
+                    ).value
+                },
+                body: JSON.stringify({
+                    question: question
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        const answer = document.createElement("div");
+
+        if (response.ok && result.success) {
+
+            const heading = document.createElement("strong");
+            heading.textContent = "AI Assistant:";
+            answer.appendChild(heading);
+
+            answer.appendChild(formatAIResponse(result.answer));
+
+            status.textContent = "Response received.";
+
+        } else {
+
+            answer.textContent =
+                "AI Assistant: " +
+                (result.error || "Request unsuccessful.");
+
+            status.textContent = "Request unsuccessful.";
+        }
+
+        messages.appendChild(answer);
+        messages.scrollTop = messages.scrollHeight;
+
+        input.value = "";
+
+    } catch (error) {
+
+        status.textContent =
+            "Unable to connect to the AI Assistant.";
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+
+
+function confirmReset() {
+
+    const value =
+        document.getElementById("resetConfirmation").value.trim();
+
+    if (value !== "RESET") {
+
+        alert("Please type RESET exactly.");
+
+        return false;
+    }
+
+    return confirm(
+        "WARNING!\n\n" +
+        "All voter accounts, passkeys, participation records " +
+        "and votes will be permanently deleted.\n\n" +
+        "Admin accounts, elections and candidates will remain.\n\n" +
+        "Continue?"
+    );
+}
+
+</script>
+
+<!-- Phase 3: Read-only operational monitoring -->
+<section class="container" id="system-monitor-section">
+    <div class="card">
+        <h2>Operational System Monitoring</h2>
+
+        <p>
+            Live health measurements from the
+            independent monitoring process.
+        </p>
+
+        <p
+            id="monitor-overall"
+            class="monitor-status unknown"
+            role="status"
+            aria-live="polite"
+        >
+            Loading monitoring information...
+        </p>
+
+        <div class="monitor-grid">
+
+            <div class="monitor-item">
+                <h3>Database</h3>
+                <div
+                    class="monitor-value"
+                    id="monitor-database"
+                >--</div>
+                <div
+                    class="monitor-status unknown"
+                    id="monitor-database-status"
+                >Unknown</div>
+            </div>
+
+            <div class="monitor-item">
+                <h3>Flask Server</h3>
+                <div
+                    class="monitor-value"
+                    id="monitor-flask"
+                >--</div>
+                <div
+                    class="monitor-status unknown"
+                    id="monitor-flask-status"
+                >Unknown</div>
+            </div>
+
+            <div class="monitor-item">
+                <h3>CPU Usage</h3>
+                <div
+                    class="monitor-value"
+                    id="monitor-cpu"
+                >--</div>
+                <div
+                    class="monitor-status unknown"
+                    id="monitor-cpu-status"
+                >Unknown</div>
+            </div>
+
+            <div class="monitor-item">
+                <h3>Memory Usage</h3>
+                <div
+                    class="monitor-value"
+                    id="monitor-memory"
+                >--</div>
+                <div
+                    class="monitor-status unknown"
+                    id="monitor-memory-status"
+                >Unknown</div>
+            </div>
+
+        </div>
+
+        <p class="monitor-meta" id="monitor-timestamp">
+            Last checked: --
+        </p>
+
+        <p class="monitor-meta" id="monitor-message"></p>
+
+        <button
+            type="button"
+            class="monitor-refresh"
+            id="monitor-refresh-button"
+        >
+            Refresh Health
+        </button>
+    </div>
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const healthUrl =
+        "{{ url_for('admin.admin_system_health') }}";
+
+    const refreshButton = document.getElementById(
+        "monitor-refresh-button"
+    );
+
+    let requestInProgress = false;
+
+    function setText(id, value) {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value;
+        }
+    }
+
+    function setStatus(id, status) {
+        const element = document.getElementById(id);
+
+        if (!element) {
+            return;
+        }
+
+        const allowed = [
+            "healthy",
+            "warning",
+            "critical",
+            "unknown",
+            "stale"
+        ];
+
+        const safeStatus = allowed.includes(status)
+            ? status
+            : "unknown";
+
+        element.className =
+            "monitor-status " + safeStatus;
+
+        element.textContent =
+            safeStatus.charAt(0).toUpperCase() +
+            safeStatus.slice(1);
+    }
+
+    function formatNumber(value, suffix) {
+        if (
+            typeof value !== "number" ||
+            !Number.isFinite(value)
+        ) {
+            return "--";
+        }
+
+        return value.toFixed(2) + suffix;
+    }
+
+    function clearMeasurements() {
+        setText("monitor-database", "--");
+        setText("monitor-flask", "--");
+        setText("monitor-cpu", "--");
+        setText("monitor-memory", "--");
+
+        [
+            "monitor-database-status",
+            "monitor-flask-status",
+            "monitor-cpu-status",
+            "monitor-memory-status"
+        ].forEach(function (id) {
+            setStatus(id, "unknown");
+        });
+    }
+
+    function showUnavailable(message, status) {
+        clearMeasurements();
+
+        setStatus(
+            "monitor-overall",
+            status === "stale" ? "stale" : "unknown"
+        );
+
+        setText(
+            "monitor-message",
+            message || "Monitoring is unavailable."
+        );
+    }
+
+    function renderReport(report) {
+        if (!report.available) {
+            showUnavailable(
+                report.message,
+                report.overall_status
+            );
+
+            if (report.checked_at) {
+                setText(
+                    "monitor-timestamp",
+                    "Last checked: " +
+                    new Date(report.checked_at)
+                        .toLocaleString()
+                );
+            } else {
+                setText(
+                    "monitor-timestamp",
+                    "Last checked: --"
+                );
+            }
+
+            return;
+        }
+
+        setStatus(
+            "monitor-overall",
+            report.overall_status
+        );
+
+        setText(
+            "monitor-database",
+            formatNumber(
+                report.database.latency_ms,
+                " ms"
+            )
+        );
+
+        setText(
+            "monitor-flask",
+            formatNumber(
+                report.flask.latency_ms,
+                " ms"
+            )
+        );
+
+        setText(
+            "monitor-cpu",
+            formatNumber(
+                report.cpu.usage_percent,
+                "%"
+            )
+        );
+
+        setText(
+            "monitor-memory",
+            formatNumber(
+                report.memory.usage_percent,
+                "%"
+            )
+        );
+
+        setStatus(
+            "monitor-database-status",
+            report.database.status
+        );
+
+        setStatus(
+            "monitor-flask-status",
+            report.flask.status
+        );
+
+        setStatus(
+            "monitor-cpu-status",
+            report.cpu.status
+        );
+
+        setStatus(
+            "monitor-memory-status",
+            report.memory.status
+        );
+
+        setText(
+            "monitor-timestamp",
+            "Last checked: " +
+            new Date(report.checked_at).toLocaleString()
+        );
+
+        setText(
+            "monitor-message",
+            report.summary || ""
+        );
+    }
+
+    async function refreshHealth() {
+        if (requestInProgress) {
+            return;
+        }
+
+        requestInProgress = true;
+        refreshButton.disabled = true;
+
+        try {
+            const response = await fetch(healthUrl, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    "Health API returned an error."
+                );
+            }
+
+            const report = await response.json();
+            renderReport(report);
+            window.dispatchEvent(new CustomEvent("monitor-health-update", { detail: report }));
+            window.latestMonitorHealth = report;
+        } catch (error) {
+            showUnavailable("Unable to retrieve system health.", "unknown");
+            const unavailable = { available: false, overall_status: "unknown" };
+            window.latestMonitorHealth = unavailable;
+            window.dispatchEvent(new CustomEvent("monitor-health-update", { detail: unavailable }));
+        } finally {
+            requestInProgress = false;
+            refreshButton.disabled = false;
+        }
+    }
+
+    refreshButton.addEventListener(
+        "click",
+        refreshHealth
+    );
+
+    refreshHealth();
+
+    setInterval(function () {
+        if (!document.hidden) {
+            refreshHealth();
+        }
+    }, 15000);
+
+    document.addEventListener(
+        "visibilitychange",
+        function () {
+            if (!document.hidden) {
+                refreshHealth();
+            }
+        }
+    );
+})();
+</script>
+
+
+<!-- Phase 7: Central Agent Intelligence -->
+<section class="container" id="agent-intelligence-section">
+    <div class="card">
+        <h2>Central Agent Intelligence</h2>
+
+        <p>Intelligent operational diagnosis and recommended decisions.</p>
+
+        <p id="agent-decision-status" role="status" aria-live="polite">
+            Loading intelligence...
+        </p>
+
+        <p id="agent-priority">Priority: --</p>
+        <p id="agent-current-issues">Current issues: --</p>
+        <p id="agent-recurring">Recurring components: --</p>
+        <p id="agent-history-status">Historical analysis: --</p>
+
+        <h3>Current Diagnosis</h3>
+        <ul id="agent-diagnoses"></ul>
+
+        <h3>Possible Relationships</h3>
+        <ul id="agent-relationships"></ul>
+
+        <h3>Recommended Administrator Actions</h3>
+        <ul id="agent-actions"></ul>
+
+        <p class="incident-muted">
+            Possible causes are hypotheses, not verified root causes.
+        </p>
+
+        <p class="incident-muted">
+            Advisory mode only. Automatic recovery is disabled.
+        </p>
+    </div>
+</section>
+
+<script>
+(function () {
+    "use strict";
+
+    const status = document.getElementById("agent-decision-status");
+    const priority = document.getElementById("agent-priority");
+    const issues = document.getElementById("agent-current-issues");
+    const recurring = document.getElementById("agent-recurring");
+    const history = document.getElementById("agent-history-status");
+    const diagnoses = document.getElementById("agent-diagnoses");
+    const relationships = document.getElementById("agent-relationships");
+    const actions = document.getElementById("agent-actions");
+
+    const decisionLabels = {
+        continue_monitoring: "Continue routine monitoring",
+        urgent_administrator_review: "Urgent administrator review",
+        investigate_current_warning: "Investigate current warning",
+        verify_monitoring_availability: "Verify monitoring availability",
+        investigate_recurring_incidents: "Investigate recurring incidents",
+        continue_monitoring_with_limited_history:
+            "Continue monitoring with limited history"
+    };
+
+    function addItem(list, value) {
+        const item = document.createElement("li");
+        item.textContent = String(value);
+        list.appendChild(item);
+    }
+
+    function clearLists() {
+        diagnoses.replaceChildren();
+        relationships.replaceChildren();
+        actions.replaceChildren();
+    }
+
+    function showUnavailable(message) {
+        clearLists();
+
+        status.textContent = message;
+        priority.textContent = "Priority: --";
+        issues.textContent = "Current issues: --";
+        recurring.textContent = "Recurring components: --";
+        history.textContent = "Historical analysis: unavailable";
+
+        addItem(diagnoses, "Diagnosis unavailable.");
+        addItem(relationships, "Relationship analysis unavailable.");
+        addItem(actions, "Check monitoring availability.");
+    }
+
+    function renderIntelligence(report) {
+        if (!report || report.available !== true) {
+            showUnavailable("Monitoring data is unavailable or stale.");
+            return;
+        }
+
+        const intelligence = report.intelligence;
+
+        if (!intelligence ||
+            intelligence.available !== true ||
+            !intelligence.decision ||
+            !intelligence.diagnosis) {
+            showUnavailable("Central Agent intelligence unavailable.");
+            return;
+        }
+
+        const decision = intelligence.decision;
+        const diagnosis = intelligence.diagnosis;
+
+        clearLists();
+
+        status.textContent = "Decision: " +
+            (decisionLabels[decision.decision] || "Review required");
+
+        priority.textContent = "Priority: " +
+            (decision.priority || "--");
+
+        issues.textContent = "Current issues: " +
+            (decision.current_issue_count ?? "--");
+
+        recurring.textContent = "Recurring components: " +
+            (decision.history_available === true
+                ? (decision.recurring_component_count ?? "--")
+                : "Unavailable");
+
+        history.textContent = "Historical analysis: " +
+            (decision.history_available === true
+                ? "Available"
+                : "Unavailable");
+
+        const current = Array.isArray(diagnosis.diagnoses)
+            ? diagnosis.diagnoses : [];
+
+        if (current.length === 0) {
+            addItem(diagnoses, "No current operational issues detected.");
+        }
+
+        current.forEach(function (item) {
+            const causes = Array.isArray(item.possible_causes)
+                ? item.possible_causes.join("; ") : "Unknown";
+
+            addItem(
+                diagnoses,
+                item.component.toUpperCase() +
+                " | " + item.priority +
+                " | " + item.severity +
+                " | Possible causes: " + causes
+            );
+        });
+
+        const related = Array.isArray(diagnosis.relationships)
+            ? diagnosis.relationships : [];
+
+        if (related.length === 0) {
+            addItem(relationships, "No related failure symptoms detected.");
+        }
+
+        related.forEach(function (item) {
+            addItem(relationships, item.hypothesis + " (Unverified)");
+        });
+
+        const recommended = Array.isArray(decision.recommended_actions)
+            ? decision.recommended_actions : [];
+
+        if (recommended.length === 0) {
+            addItem(
+                actions,
+                decision.history_available === true
+                    ? "Continue routine monitoring."
+                    : "Check incident history availability."
+            );
+        }
+
+        recommended.forEach(function (item) {
+            addItem(
+                actions,
+                item.component.toUpperCase() +
+                " | " + item.priority +
+                " | " + item.reason +
+                " | " + item.action
+            );
+        });
+    }
+
+    window.addEventListener(
+        "monitor-health-update",
+        function (event) {
+            renderIntelligence(event.detail);
+        }
+    );
+
+    if (window.latestMonitorHealth) {
+        renderIntelligence(window.latestMonitorHealth);
+    }
+})();
+</script>
+
+
+<!-- Phase 8: Controlled Automatic Recovery -->
+<section class="container" id="agent-recovery-section">
+    <div class="card">
+        <h2>Central Agent - Controlled Recovery</h2>
+
+        <p><strong>Recovery Status:</strong>
+            <span id="recovery-status">Loading...</span>
+        </p>
+
+        <p><strong>Automatic Action:</strong>
+            <span id="recovery-action">-</span>
+        </p>
+
+        <p><strong>Action Executed:</strong>
+            <span id="recovery-executed">-</span>
+        </p>
+
+        <p><strong>Audit Status:</strong>
+            <span id="recovery-audit">-</span>
+        </p>
+
+        <p><strong>Cooldown Protection:</strong>
+            60 seconds per action
+        </p>
+
+        <p><strong>Retry Limit:</strong>
+            3 attempts per action within 15 minutes
+        </p>
+
+        <p><strong>Automatic Process Restart:</strong>
+            Disabled
+        </p>
+
+        <p id="recovery-message"></p>
+
+        <small>
+            Only permitted operational rechecks are executed.
+            A completed recheck does not guarantee fault resolution.
+            Application restarts require manual administrator review.
+        </small>
+    </div>
+</section>
+
+<script>
+(function () {
+    function setText(id, value) {
+        document.getElementById(id).textContent = value;
+    }
+
+    function renderRecovery(report) {
+        const recovery = report && report.recovery;
+
+        if (!report || report.available !== true ||
+            !recovery || recovery.available !== true) {
+
+            setText("recovery-status", "Unavailable");
+            setText("recovery-action", "-");
+            setText("recovery-executed", "-");
+            setText("recovery-audit", "-");
+            setText("recovery-message",
+                "Current recovery information is unavailable.");
+            return;
+        }
+
+        const labels = {
+            not_required: "Not required",
+            completed: "Recheck completed",
+            blocked: "Attempt blocked",
+            failed: "Recheck failed",
+            unavailable: "Unavailable"
+        };
+
+        const actions = {
+            repeat_health_check: "Repeat health check",
+            retry_connectivity_check: "Retry connectivity check"
+        };
+
+        const reasons = {
+            cooldown_active: "Cooldown protection active.",
+            retry_limit_reached: "Maximum retry limit reached.",
+            policy_restriction: "Restricted by safety policy."
+        };
+
+        setText("recovery-status",
+            labels[recovery.status] || "Unknown");
+
+        setText("recovery-action",
+            actions[recovery.action] || "None");
+
+        setText("recovery-executed",
+            recovery.executed === true ? "Yes" : "No");
+
+        setText("recovery-audit",
+            recovery.audit_recorded === true ? "Recorded" :
+            recovery.audit_recorded === false ? "Recording failed" :
+            "Not applicable");
+
+        setText("recovery-message",
+            reasons[recovery.reason] ||
+            recovery.message ||
+            "No additional information.");
+    }
+
+    window.addEventListener(
+        "monitor-health-update",
+        function (event) {
+            renderRecovery(event.detail);
+        }
+    );
+
+    if (window.latestMonitorHealth) {
+        renderRecovery(window.latestMonitorHealth);
+    }
+})();
+</script>
+
+
+<!-- Phase 9: Central Agent Coordination -->
+<section class="container" id="agent-coordination-section">
+    <div class="card">
+        <h2>Central Agent - Coordination and Notifications</h2>
+
+        <p><strong>Coordination Status:</strong>
+            <span id="coordination-status">Loading...</span>
+        </p>
+
+        <p><strong>Monitored Components:</strong>
+            <span id="coordination-monitored">-</span>
+        </p>
+
+        <p><strong>Healthy Components:</strong>
+            <span id="coordination-healthy">-</span>
+        </p>
+
+        <h3>Component Status</h3>
+        <ul id="coordination-components"></ul>
+
+        <h3>Administrator Notifications</h3>
+
+        <p><strong>Total:</strong>
+            <span id="notification-total">-</span>
+        </p>
+
+        <p><strong>Critical:</strong>
+            <span id="notification-critical">-</span>
+        </p>
+
+        <p><strong>Warnings:</strong>
+            <span id="notification-warning">-</span>
+        </p>
+
+        <ul id="coordination-notifications"></ul>
+
+        <small>
+            Notifications reflect current monitoring information.
+            Unmonitored components have not been verified.
+            Operational alerts do not determine election outcomes.
+        </small>
+    </div>
+</section>
+
+<script>
+(function () {
+    function setText(id, value) {
+        document.getElementById(id).textContent = value;
+    }
+
+    function addItem(id, message) {
+        const item = document.createElement("li");
+        item.textContent = message;
+        document.getElementById(id).appendChild(item);
+    }
+
+    function renderCoordination(report) {
+        const coordination = report && report.coordination;
+
+        document.getElementById(
+            "coordination-components"
+        ).replaceChildren();
+
+        document.getElementById(
+            "coordination-notifications"
+        ).replaceChildren();
+
+        if (!report || report.available !== true ||
+            !coordination || coordination.available !== true) {
+
+            setText("coordination-status", "Unavailable");
+            setText("coordination-monitored", "-");
+            setText("coordination-healthy", "-");
+            setText("notification-total", "-");
+            setText("notification-critical", "-");
+            setText("notification-warning", "-");
+
+            addItem("coordination-notifications",
+                "Current notifications unavailable.");
+
+            return;
+        }
+
+        setText("coordination-status", "Available");
+
+        setText("coordination-monitored",
+            coordination.monitored_components +
+            " / " + coordination.total_components);
+
+        setText("coordination-healthy",
+            coordination.healthy_components +
+            " / " + coordination.monitored_components);
+
+        for (const component of coordination.components || []) {
+            const status = component.monitoring === "disabled"
+                ? "Disabled"
+                : component.monitoring === "not_integrated"
+                    ? "Not monitored"
+                    : component.status;
+
+            addItem("coordination-components",
+                component.name + " - " + status);
+        }
+
+        const notifications = coordination.notifications;
+
+        if (!notifications || notifications.available !== true) {
+            setText("notification-total", "-");
+            setText("notification-critical", "-");
+            setText("notification-warning", "-");
+
+            addItem("coordination-notifications",
+                "Notifications unavailable.");
+
+            return;
+        }
+
+        setText("notification-total",
+            notifications.total_notifications);
+
+        setText("notification-critical",
+            notifications.critical_count);
+
+        setText("notification-warning",
+            notifications.warning_count);
+
+        for (const notification of notifications.notifications || []) {
+            addItem("coordination-notifications",
+                "[" + notification.priority + "] " +
+                notification.source + ": " +
+                notification.message);
+        }
+
+        if (notifications.total_notifications === 0) {
+            addItem("coordination-notifications",
+                "No current operational notifications.");
+        }
+    }
+
+    window.addEventListener(
+        "monitor-health-update",
+        function (event) {
+            renderCoordination(event.detail);
+        }
+    );
+
+    if (window.latestMonitorHealth) {
+        renderCoordination(window.latestMonitorHealth);
+    }
+})();
+</script>
+
+
+{% if config.get('VOTE_CLOUD_DEMO_ENABLED', False) %}
+
+<section class="container" id="fictional-demo-section">
+
+    <div class="card">
+
+        <h2>Fictional Cloud Voting Demonstration</h2>
+
+        <p>
+            College project demonstration using fictional data only.
+        </p>
+
+        <a href="{{ url_for('admin.fictional_demo') }}">
+            <button type="button">
+                OPEN FICTIONAL DEMONSTRATION
+            </button>
+        </a>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+
+
+
+
+
+
+<!-- Phase 4: Admin-only operational incident history -->
+<section class="container" id="incident-history-section">
+    <div class="card">
+        <h2>Monitoring Alerts and Incident History</h2>
+        <p>Operational warnings, failures, and recovery events recorded by the independent monitoring process.</p>
+        <p id="incident-summary" class="incident-summary" role="status" aria-live="polite">Loading incident history...</p>
+        <p id="incident-current-state" class="incident-current-state unknown">Checking monitoring freshness...</p>
+        <div class="incident-table-wrap">
+            <table class="incident-table">
+                <thead>
+                    <tr>
+                        <th>Component</th><th>Severity</th><th>Message</th>
+                        <th>Started</th><th>Status</th><th>Resolved</th>
+                    </tr>
+                </thead>
+                <tbody id="incident-table-body">
+                    <tr><td colspan="6">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="incident-muted">Up to 30 recent incidents; active incidents appear first. Historical incidents do not establish current system health.</p>
+        <button type="button" class="monitor-refresh" id="incident-refresh-button">Refresh Incidents</button>
+    </div>
+</section>
+
+
+<script>
+(function () {
+    "use strict";
+    const incidentsUrl = "{{ url_for('admin.admin_incident_history') }}";
+    const body = document.getElementById("incident-table-body");
+    const summary = document.getElementById("incident-summary");
+    const currentState = document.getElementById("incident-current-state");
+    const button = document.getElementById("incident-refresh-button");
+    let busy = false;
+
+    function formatDate(value) {
+        if (!value) return "--";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "--" : date.toLocaleString();
+    }
+
+    function showRow(message) {
+        body.replaceChildren();
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.textContent = message;
+        row.appendChild(cell);
+        body.appendChild(row);
+    }
+
+    function addCell(row, value, className) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value ?? "--");
+        if (className) cell.className = className;
+        row.appendChild(cell);
+    }
+
+    function renderHistory(data) {
+        if (!data || data.available !== true) {
+            summary.textContent = "Incident history unavailable.";
+            showRow((data && data.message) || "Unable to retrieve incident history.");
+            return;
+        }
+        const count = Number(data.active_count) || 0;
+        summary.textContent = count === 0
+            ? "No active recorded incidents."
+            : count + " active recorded incident(s).";
+        body.replaceChildren();
+        if (!Array.isArray(data.incidents) || data.incidents.length === 0) {
+            showRow("No incidents have been recorded.");
+            return;
+        }
+        data.incidents.forEach(function (incident) {
+            const row = document.createElement("tr");
+            addCell(row, incident.component);
+            addCell(row, incident.severity,
+                "incident-severity " + (incident.severity === "critical" ? "critical" : "warning"));
+            addCell(row, incident.message);
+            addCell(row, formatDate(incident.started_at));
+            addCell(row, incident.state,
+                "incident-state " + (incident.state === "active" ? "active" : "resolved"));
+            addCell(row, formatDate(incident.resolved_at));
+            body.appendChild(row);
+        });
+    }
+    function renderCurrentHealth(health) {
+        if (!health || health.available !== true) {
+            const stale = health && health.overall_status === "stale";
+            currentState.textContent = stale
+                ? "Current monitoring: STALE — monitoring may have stopped."
+                : "Current monitoring: UNAVAILABLE.";
+            currentState.className = "incident-current-state " + (stale ? "stale" : "unknown");
+            return;
+        }
+        const status = String(health.overall_status || "unknown").toLowerCase();
+        currentState.textContent = "Current monitoring: " + status.toUpperCase();
+        currentState.className = "incident-current-state " +
+            (status === "healthy" ? "healthy" : status === "unknown" ? "unknown" : "stale");
+    }
+
+    window.addEventListener("monitor-health-update", function (event) {
+        renderCurrentHealth(event.detail);
+    });
+    if (window.latestMonitorHealth) renderCurrentHealth(window.latestMonitorHealth);
+
+    async function refreshIncidents() {
+        if (busy) return;
+        busy = true;
+        button.disabled = true;
+        try {
+            const response = await fetch(incidentsUrl, {
+                credentials: "same-origin", cache: "no-store",
+                headers: { Accept: "application/json" }
+            });
+            if (!response.ok) throw new Error("Incident API unavailable");
+            renderHistory(await response.json());
+        } catch (error) {
+            summary.textContent = "Unable to retrieve incident history.";
+            showRow("Please check the monitoring API and Flask server.");
+        } finally {
+            busy = false;
+            button.disabled = false;
+        }
+    }
+    button.addEventListener("click", refreshIncidents);
+    refreshIncidents();
+    setInterval(function () { if (!document.hidden) refreshIncidents(); }, 15000);
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) refreshIncidents();
+    });
+})();
+</script>
+
+
+<script>
+(function () {
+    "use strict";
+
+    let busy = false;
+
+    async function updateElectionPage() {
+        if (busy || document.hidden) return;
+
+        busy = true;
+
+        try {
+            const response = await fetch(window.location.href, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                redirect: "error"
+            });
+
+            if (!response.ok) return;
+
+            const html = await response.text();
+
+            const fresh = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            
+            const currentOverview = document.getElementById(
+                "liveFirebaseOverview"
+            );
+
+            const nextOverview = fresh.getElementById(
+                "liveFirebaseOverview"
+            );
+
+            if (currentOverview && nextOverview) {
+                if (
+                    currentOverview.innerHTML !==
+                    nextOverview.innerHTML
+                ) {
+                    currentOverview.innerHTML =
+                        nextOverview.innerHTML;
+                }
+            }
+
+            // ADMIN DASHBOARD: Update only election status.
+
+            document.querySelectorAll(
+                "[data-live-election]"
+            ).forEach(function (element) {
+
+                const id = element.dataset.liveElection;
+
+                const next = fresh.querySelector(
+                    '[data-live-election="' + id + '"]'
+                );
+
+                if (!next) return;
+
+                if (element.innerHTML !== next.innerHTML) {
+                    element.innerHTML = next.innerHTML;
+                }
+            });
+
+            // Keep the corresponding status dropdown synchronized.
+
+            document.querySelectorAll(
+                "[data-live-status-select]"
+            ).forEach(function (element) {
+
+                if (document.activeElement === element) return;
+
+                const id = element.dataset.liveStatusSelect;
+
+                const next = fresh.querySelector(
+                    '[data-live-status-select="' + id + '"]'
+                );
+
+                if (next && element.value !== next.value) {
+                    element.value = next.value;
+                }
+            });
+
+            // VOTER DASHBOARD: Update only the election list.
+
+            const currentList = document.getElementById(
+                "liveElectionList"
+            );
+
+            const nextList = fresh.getElementById(
+                "liveElectionList"
+            );
+
+            if (currentList && nextList) {
+
+                function electionIds(container) {
+                    return Array.from(
+                        container.querySelectorAll(
+                            "[data-live-election-card]"
+                        )
+                    ).map(function (card) {
+                        return card.dataset.liveElectionCard;
+                    }).join(",");
+                }
+
+                if (
+                    electionIds(currentList) !==
+                    electionIds(nextList)
+                ) {
+                    currentList.innerHTML = nextList.innerHTML;
+                }
+            }
+
+            // ELECTION DETAILS: Refresh only when availability changes.
+
+            const currentAvailability = document.getElementById(
+                "liveElectionAvailability"
+            );
+
+            const nextAvailability = fresh.getElementById(
+                "liveElectionAvailability"
+            );
+
+            if (
+                currentAvailability &&
+                nextAvailability &&
+                currentAvailability.dataset.active !==
+                nextAvailability.dataset.active
+            ) {
+                window.location.reload();
+            }
+
+        } catch (error) {
+            // Temporary connection failures must not interrupt the UI.
+            console.debug("Live election update unavailable.");
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    setInterval(updateElectionPage, 2000);
+
+    document.addEventListener(
+        "visibilitychange",
+        function () {
+            if (!document.hidden) {
+                updateElectionPage();
+            }
+        }
+    );
+
+    updateElectionPage();
+})();
+</script>
+
+
+<section id="election-cleanup-panel"
+ style="margin:24px auto;padding:20px;border:1px solid #888;
+ border-radius:12px;max-width:1100px;">
+
+ <h2>Election Cleanup</h2>
+
+ <p>Select elections to review their cleanup requirements.
+ Genuine election records remain protected.</p>
+
+ <label>
+   <input type="checkbox" id="cleanup-select-all">
+   Select all
+ </label>
+
+ <div style="overflow-x:auto;">
+ <table style="width:100%;margin-top:15px;border-collapse:collapse;">
+   <thead>
+     <tr>
+       <th>Select</th>
+       <th>ID</th>
+       <th>Election</th>
+       <th>Status</th>
+       <th>Archived</th>
+     </tr>
+   </thead>
+
+   <tbody>
+   {% set cleanup_items = (election_data | list)
+      + (archived_items | default([]) | list) %}
+
+   {% set cleanup_items = cleanup_items|rejectattr("election.is_archived")|list %}
+{% for item in cleanup_items | unique(attribute='election.id') %}
+     {% set election = item.election %}
+
+     <tr>
+       <td style="padding:10px;text-align:center;">
+         <input type="checkbox"
+          class="cleanup-election-checkbox"
+          value="{{ election.id }}"
+          data-title="{{ election.title }}"
+          data-status="{{ election.status }}"
+          {% if election.status != 'closed' %}disabled{% endif %}>
+       </td>
+
+       <td>{{ election.id }}</td>
+       <td>{{ election.title }}</td>
+       <td>{{ election.status | title }}</td>
+       <td>{{ 'Yes' if election.is_archived else 'No' }}</td>
+     </tr>
+
+   {% else %}
+     <tr>
+       <td colspan="5">No elections available.</td>
+     </tr>
+   {% endfor %}
+   </tbody>
+ </table>
+ </div>
+
+ <p style="margin-top:15px;">
+   Selected elections:
+   <strong id="cleanup-selected-count">0</strong>
+ </p>
+
+ <button type="button" id="cleanup-review-button"
+  style="padding:10px 18px;border-radius:6px;cursor:pointer;"
+  disabled>
+   Review Selected Elections
+ </button>
+
+ <div id="cleanup-review" hidden
+  style="margin-top:15px;padding:15px;border:1px solid #888;
+  border-radius:8px;">
+
+   <h3>Selected Elections</h3>
+
+   <ul id="cleanup-review-list"></ul>
+
+   <p>
+     Permanent cleanup requires separate authorization,
+     dependency verification and backup.
+   </p>
+
+   <p>
+     No records have been deleted.
+   </p>
+
+ </div>
+
+</section>
+
+<script>
+(function () {
+    const panel = document.getElementById("election-cleanup-panel");
+
+    const all = panel.querySelector("#cleanup-select-all");
+    const count = panel.querySelector("#cleanup-selected-count");
+    const review = panel.querySelector("#cleanup-review-button");
+    const result = panel.querySelector("#cleanup-review");
+    const list = panel.querySelector("#cleanup-review-list");
+
+    const boxes = Array.from(
+        panel.querySelectorAll(
+            ".cleanup-election-checkbox:not(:disabled)"
+        )
+    );
+
+    function selected() {
+        return boxes.filter(box => box.checked);
+    }
+
+    function update() {
+        const total = selected().length;
+
+        count.textContent = String(total);
+        review.disabled = total === 0;
+
+        all.checked = boxes.length > 0 && total === boxes.length;
+        all.indeterminate = total > 0 && total < boxes.length;
+        all.disabled = boxes.length === 0;
+
+        result.hidden = true;
+    }
+
+    all.addEventListener("change", function () {
+        boxes.forEach(box => {
+            box.checked = all.checked;
+        });
+
+        update();
+    });
+
+    boxes.forEach(box => {
+        box.addEventListener("change", update);
+    });
+
+    
+
+    const bulkActions = document.createElement("div");
+    bulkActions.id = "cleanup-bulk-actions";
+    bulkActions.style.display = "flex";
+    bulkActions.style.flexWrap = "wrap";
+    bulkActions.style.gap = "12px";
+    bulkActions.style.marginTop = "16px";
+
+    const archiveButton = document.createElement("button");
+    archiveButton.type = "button";
+    archiveButton.textContent = "Remove Selected from Dashboard";
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete Selected Elections";
+
+    function styleButton(button, color) {
+        button.style.background = color;
+        button.style.color = "white";
+        button.style.padding = "12px 18px";
+        button.style.border = "none";
+        button.style.borderRadius = "6px";
+        button.style.fontWeight = "bold";
+        button.style.cursor = "pointer";
+    }
+
+    styleButton(archiveButton, "#b45309");
+    styleButton(deleteButton, "#dc2626");
+
+    
+    bulkActions.appendChild(deleteButton);
+
+    const actionMessage = document.createElement("p");
+    actionMessage.style.marginTop = "10px";
+    actionMessage.setAttribute("role", "status");
+
+    review.insertAdjacentElement("afterend", bulkActions);
+    bulkActions.insertAdjacentElement("afterend", actionMessage);
+
+    let reviewedElections = [];
+    let actionRunning = false;
+
+    function selectedIds() {
+        return selected().map(box => Number(box.value))
+            .sort((a, b) => a - b);
+    }
+
+    function validReview() {
+        const ids = selectedIds();
+
+        const reviewedIds = reviewedElections
+            .map(e => e.id)
+            .sort((a, b) => a - b);
+
+        return ids.length > 0 &&
+            JSON.stringify(ids) === JSON.stringify(reviewedIds);
+    }
+
+    function canDelete(election) {
+        return election.eligible_for_review &&
+            election.counts.votes === 0 &&
+            election.counts.voter_participation === 0 &&
+            !election.archived;
+    }
+
+    function canArchive(election) {
+        return election.eligible_for_review &&
+            election.status === "closed" &&
+            !election.archived;
+    }
+
+    function refreshBulkButtons() {
+        const valid = validReview() && !actionRunning;
+
+        archiveButton.disabled =
+            !valid || !reviewedElections.every(canArchive);
+
+        deleteButton.disabled =
+            !valid || !reviewedElections.every(canDelete);
+
+        for (const button of [archiveButton, deleteButton]) {
+            button.style.opacity = button.disabled ? "0.45" : "1";
+            button.style.cursor = button.disabled
+                ? "not-allowed" : "pointer";
+        }
+
+        if (!validReview()) {
+            actionMessage.textContent =
+                "Select elections and review them before continuing.";
+        } else if (!reviewedElections.every(canDelete)) {
+            actionMessage.textContent =
+                "Permanent deletion is unavailable for protected, " +
+                "archived or vote-containing elections.";
+        } else {
+            actionMessage.textContent =
+                "Selected elections are eligible for removal review.";
+        }
+    }
+
+    function invalidateBulkReview() {
+        reviewedElections = [];
+        refreshBulkButtons();
+    }
+
+    boxes.forEach(box => {
+        box.addEventListener("change", invalidateBulkReview);
+    });
+
+    all.addEventListener("change", invalidateBulkReview);
+
+    review.addEventListener("click", invalidateBulkReview);
+
+    const archiveUrl =
+        {{ url_for('admin.archive_election', election_id=0) | tojson }};
+
+    const removeUrl =
+        {{ url_for('admin.remove_election', election_id=0) | tojson }};
+
+    function electionActionUrl(template, id) {
+        return template.replace("/0/", "/" + id + "/");
+    }
+
+    async function runBulkAction(action) {
+        if (actionRunning || !validReview()) return;
+
+        const permitted = action === "archive"
+            ? reviewedElections.every(canArchive)
+            : reviewedElections.every(canDelete);
+
+        if (!permitted) return;
+
+        const records = [...reviewedElections];
+
+        const names = records.map(e => e.title).join(", ");
+
+        const message = action === "archive"
+            ? "Remove these completed elections from the dashboard: " + names + "?"
+            : "Permanently remove these empty elections: " +
+              names + "?";
+
+        if (!window.confirm(message)) return;
+
+        actionRunning = true;
+        refreshBulkButtons();
+        review.disabled = true;
+
+        boxes.forEach(box => box.disabled = true);
+        all.disabled = true;
+
+        try {
+            for (const election of records) {
+                const template = action === "archive"
+                    ? archiveUrl : removeUrl;
+
+                const response = await fetch(
+                    electionActionUrl(template, election.id),
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "X-CSRFToken": {{ csrf_token() | tojson }}
+                        },
+                        body: new URLSearchParams({
+                            csrf_token: {{ csrf_token() | tojson }}
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Request failed for " + election.title +
+                        ": HTTP " + response.status
+                    );
+                }
+            }
+
+            window.alert(
+                "Requests completed. The dashboard will refresh. " +
+                "Check the resulting election status."
+            );
+
+        } catch (error) {
+            window.alert(
+                error.message +
+                ". Some earlier requests may have completed."
+            );
+        } finally {
+            window.location.reload();
+        }
+    }
+
+    archiveButton.addEventListener("click", () => {
+        runBulkAction("archive");
+    });
+
+    deleteButton.addEventListener("click", () => {
+        runBulkAction("delete");
+    });
+
+    refreshBulkButtons();
+
+    review.addEventListener("click", async function () {
+        const ids = selected().map(box => Number(box.value));
+
+        list.replaceChildren();
+        result.hidden = false;
+        review.disabled = true;
+
+        const loading = document.createElement("li");
+        loading.textContent = "Checking database records...";
+        list.appendChild(loading);
+
+        try {
+            const response = await fetch(
+                "{{ url_for('admin.review_election_cleanup') }}",
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": {{ csrf_token() | tojson }}
+                    },
+                    body: JSON.stringify({
+                        election_ids: ids
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Review failed: HTTP " + response.status);
+            }
+
+            const data = await response.json();
+
+            if (JSON.stringify(ids) !== JSON.stringify(
+                selected().map(box => Number(box.value))
+            )) {
+                return;
+            }
+
+            list.replaceChildren();
+
+            reviewedElections = data.elections;
+            refreshBulkButtons();
+
+            for (const election of data.elections) {
+                const item = document.createElement("li");
+
+                const heading = document.createElement("strong");
+                heading.textContent =
+                    election.title + " (ID " + election.id + ")";
+
+                item.appendChild(heading);
+
+                const details = document.createElement("ul");
+
+                for (const [name, count] of Object.entries(election.counts)) {
+                    const row = document.createElement("li");
+
+                    row.textContent =
+                        name.replaceAll("_", " ") + ": " + count;
+
+                    details.appendChild(row);
+                }
+
+                const status = document.createElement("li");
+
+                status.textContent = election.deletion_authorized
+                    ? "Authorized for local test maintenance."
+                    : "Protected or not authorized for cleanup.";
+
+                status.style.color = election.deletion_authorized
+                    ? "#15803d"
+                    : "#b91c1c";
+
+                status.style.fontWeight = "bold";
+
+                details.appendChild(status);
+                item.appendChild(details);
+                list.appendChild(item);
+            }
+
+        } catch (error) {
+            list.replaceChildren();
+
+            const item = document.createElement("li");
+            item.textContent = error.message;
+            list.appendChild(item);
+
+        } finally {
+            review.disabled = selected().length === 0;
+        }
+    });
+
+    update();
+})();
+</script>
+
+
+<script id="archive-history-visibility">
+(function () {
+    const headings = Array.from(
+        document.querySelectorAll("h1,h2,h3,h4,h5,h6")
+    );
+
+    const heading = headings.find(
+        item => item.textContent.trim() === "Archived Elections"
+    );
+
+    if (!heading) return;
+
+    const archiveCard = heading.closest(".card");
+
+    if (!archiveCard) return;
+
+    if (archiveCard.querySelector("#election-cleanup-panel")) return;
+
+    const history = document.createElement("details");
+    history.id = "election-history";
+    history.style.margin = "16px 0";
+
+    const summary = document.createElement("summary");
+    summary.textContent = "Election History";
+    summary.style.cursor = "pointer";
+    summary.style.fontWeight = "bold";
+    summary.style.padding = "12px";
+
+    history.appendChild(summary);
+
+    archiveCard.parentNode.insertBefore(history, archiveCard);
+    history.appendChild(archiveCard);
+
+    history.open = false;
+})();
+</script>
+
+
+<script id="hide-redundant-election-controls">
+(function () {
+
+    // Hide the archived election section.
+    const headings = Array.from(
+        document.querySelectorAll("h1,h2,h3,h4,h5,h6")
+    );
+
+    const archivedHeading = headings.find(
+        heading => heading.textContent.trim() === "Archived Elections"
+    );
+
+    if (archivedHeading) {
+        const archiveCard = archivedHeading.closest(".card");
+
+        if (archiveCard &&
+            !archiveCard.querySelector("#election-cleanup-panel")) {
+            archiveCard.hidden = true;
+            archiveCard.style.display = "none";
+        }
+    }
+
+    // Hide the Election History panel.
+    const history = document.getElementById("election-history");
+
+    if (history) {
+        history.hidden = true;
+        history.style.display = "none";
+    }
+
+    // Hide individual election removal and archive forms.
+    document.querySelectorAll("form").forEach(form => {
+
+        if (form.closest("#election-cleanup-panel")) return;
+
+        const action = form.getAttribute("action") || "";
+
+        if (/\/election\/\d+\/(remove|archive)\/?$/.test(action)) {
+            form.hidden = true;
+            form.style.display = "none";
+        }
+    });
+
+})();
+</script>
+
+
+<script id="hide-manual-election-status">
+(function () {
+
+    document.querySelectorAll("form").forEach(form => {
+
+        const statusSelect = form.querySelector(
+            "select[data-live-status-select], select[name='status']"
+        );
+
+        if (!statusSelect) return;
+
+        const buttons = Array.from(
+            form.querySelectorAll("button, input[type='submit']")
+        );
+
+        const updateButton = buttons.find(button =>
+            (button.textContent || button.value || "")
+                .trim().toUpperCase() === "UPDATE STATUS"
+        );
+
+        if (!updateButton) return;
+
+        form.hidden = true;
+        form.style.display = "none";
+
+    });
+
+})();
+</script>
+
+</body>
+
+</html>

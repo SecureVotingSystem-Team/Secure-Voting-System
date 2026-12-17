@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {{ election.title }}
+    </title>
+
+</head>
+
+<body>
+
+    <h1>
+        {{ election.title }}
+    </h1>
+
+    {% if election.description %}
+
+        <p>
+            {{ election.description }}
+        </p>
+
+    {% endif %}
+
+
+    <h2>
+        Candidates
+    </h2>
+
+
+    {% if election.candidates %}
+
+        <ul>
+
+            {% for candidate in election.candidates %}
+
+                <li>
+
+                    <strong>
+                        {{ candidate.name }}
+                    </strong>
+
+                </li>
+
+            {% endfor %}
+
+        </ul>
+
+    {% else %}
+
+        <p>
+            No candidates have been added yet.
+        </p>
+
+    {% endif %}
+
+
+    <span id="liveElectionAvailability" data-active="{{ 1 if is_active else 0 }}" hidden></span>
+{% if is_active %}
+
+        <hr>
+
+        <h2>
+            Ready to Vote?
+        </h2>
+
+        <p>
+            To cast your vote, enter the
+            Virtual EVM using biometric
+            authentication.
+        </p>
+
+        <a href="{{ url_for(
+            'auth.face_login',
+            next=url_for(
+                'voting.virtual_evm',
+                election_id=election.id
+            )
+        ) }}">
+
+            <button type="button">
+
+                ENTER VIRTUAL EVM
+
+            </button>
+
+        </a>
+
+    {% else %}
+
+        <p>
+            This election is not currently open
+            for voting.
+        </p>
+
+    {% endif %}
+
+
+    <br><br>
+
+    <a href="{{ url_for('voting.elections') }}">
+
+        Back to Elections
+
+    </a>
+
+
+<script>
+(function () {
+    "use strict";
+
+    let busy = false;
+
+    async function updateElectionPage() {
+        if (busy || document.hidden) return;
+
+        busy = true;
+
+        try {
+            const response = await fetch(window.location.href, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                redirect: "error"
+            });
+
+            if (!response.ok) return;
+
+            const html = await response.text();
+
+            const fresh = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            // ADMIN DASHBOARD: Update only election status.
+
+            document.querySelectorAll(
+                "[data-live-election]"
+            ).forEach(function (element) {
+
+                const id = element.dataset.liveElection;
+
+                const next = fresh.querySelector(
+                    '[data-live-election="' + id + '"]'
+                );
+
+                if (!next) return;
+
+                if (element.innerHTML !== next.innerHTML) {
+                    element.innerHTML = next.innerHTML;
+                }
+            });
+
+            // Keep the corresponding status dropdown synchronized.
+
+            document.querySelectorAll(
+                "[data-live-status-select]"
+            ).forEach(function (element) {
+
+                if (document.activeElement === element) return;
+
+                const id = element.dataset.liveStatusSelect;
+
+                const next = fresh.querySelector(
+                    '[data-live-status-select="' + id + '"]'
+                );
+
+                if (next && element.value !== next.value) {
+                    element.value = next.value;
+                }
+            });
+
+            // VOTER DASHBOARD: Update only the election list.
+
+            const currentList = document.getElementById(
+                "liveElectionList"
+            );
+
+            const nextList = fresh.getElementById(
+                "liveElectionList"
+            );
+
+            if (currentList && nextList) {
+
+                function electionIds(container) {
+                    return Array.from(
+                        container.querySelectorAll(
+                            "[data-live-election-card]"
+                        )
+                    ).map(function (card) {
+                        return card.dataset.liveElectionCard;
+                    }).join(",");
+                }
+
+                if (
+                    electionIds(currentList) !==
+                    electionIds(nextList)
+                ) {
+                    currentList.innerHTML = nextList.innerHTML;
+                }
+            }
+
+            // ELECTION DETAILS: Refresh only when availability changes.
+
+            const currentAvailability = document.getElementById(
+                "liveElectionAvailability"
+            );
+
+            const nextAvailability = fresh.getElementById(
+                "liveElectionAvailability"
+            );
+
+            if (
+                currentAvailability &&
+                nextAvailability &&
+                currentAvailability.dataset.active !==
+                nextAvailability.dataset.active
+            ) {
+                window.location.reload();
+            }
+
+        } catch (error) {
+            // Temporary connection failures must not interrupt the UI.
+            console.debug("Live election update unavailable.");
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    setInterval(updateElectionPage, 2000);
+
+    document.addEventListener(
+        "visibilitychange",
+        function () {
+            if (!document.hidden) {
+                updateElectionPage();
+            }
+        }
+    );
+
+    updateElectionPage();
+})();
+</script>
+
+</body>
+
+</html>

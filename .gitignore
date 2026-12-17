@@ -1,0 +1,93 @@
+venv/
+__pycache__/
+*.pyc
+.env
+instance/
+.pytest_cache/
+.vscode/
+# Operational monitoring data
+monitor_logs/
+# Sensitive database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Credential and sensitive file protection
+.env.*
+*.env
+*.env.bak
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
+*credentials*.json
+credentials/
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak
+
+# Backup directories
+ai_backup/
+recovery_backup/
+backups/
+
+# Additional dependency environments
+dependency_check/
+.venv/
+env/
+
+# Local CCTV test images
+cctv_test.jpg
+cctv_test_result.jpg
+
+# Generated inspection reports
+*_inspection.txt
+*_Inspection.txt
+
+# Temporary dependency reports
+requirements.final.candidate.txt
+requirements.repaired.candidate.txt
+
+# Additional backup and archive files
+*.backup
+*.zip
+*.7z
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+# Private user data
+uploads/
+static/uploads/
+
+
+# CCTV snapshots and private user data
+app/static/cctv_violations/
+app/static/uploads/
+
+# Internal security and operational reports
+PHASE11_DEPENDENCY_AUDIT.md
+PHASE12_FINAL_SECURITY_AUDIT.md
+PHASE13_FINAL_ACCEPTANCE_REPORT.md
+PROJECT_OPERATIONS_GUIDE.md
+GitHub_Pre_Push_Review.md
+
+# AI model files pending redistribution approval
+/models/*.onnx
+/yolov8n.pt
+

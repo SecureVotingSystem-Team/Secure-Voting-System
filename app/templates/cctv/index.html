@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CCTV AI Monitoring</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 18px;
+            background: #f4f6f8;
+            color: #20252b;
+        }
+        .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #00000012;
+        }
+        img {
+            display: block;
+            width: 100%;
+            max-width: 800px;
+            margin: 18px auto;
+            border-radius: 8px;
+            background: #111;
+        }
+        .notice { color: #555; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <main class="panel">
+        <h1>CCTV AI Monitoring</h1>
+        <p class="notice">
+            Live detections are visual alerts only. A phone detection is
+            not proof of misconduct and must not automatically affect a vote.
+        </p>
+        <h2>Camera feed</h2>
+        <img src="{{ url_for('cctv.video') }}"
+             alt="Live CCTV feed with AI detection boxes">
+        <p class="notice">
+            If the feed does not load, check camera permissions and the
+            Flask terminal for errors.
+        </p>
+        <p><a href="{{ url_for('auth.login') }}">Return to login</a></p>
+    </main>
+</body>
+</html>

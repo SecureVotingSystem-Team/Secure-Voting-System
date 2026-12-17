@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Admin Registration
+    </title>
+
+    <style>
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        .header {
+            background: #17202a;
+            color: white;
+            text-align: center;
+            padding: 35px 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 25px;
+            border: none;
+            border-radius: 5px;
+            background: #229954;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .login-button {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            padding: 13px;
+            margin-top: 12px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 5px;
+            background: #2471a3;
+            color: white;
+            font-weight: bold;
+        }
+
+        .home-button {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            padding: 13px;
+            margin-top: 12px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 5px;
+            background: #566573;
+            color: white;
+            font-weight: bold;
+        }
+
+        .flash {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .info {
+            color: #666;
+            line-height: 1.5;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="header">
+
+    <h1>
+        Secure Voting System
+    </h1>
+
+    <p>
+        Administrator Registration
+    </p>
+
+</div>
+
+
+<div class="container">
+
+
+    <div class="card">
+
+        <h2>
+            Create Administrator Account
+        </h2>
+
+
+        <p class="info">
+            Create an administrator account to manage
+            elections, candidates and view vote totals.
+        </p>
+
+
+        <!-- ==========================================
+             FLASH MESSAGES
+        =========================================== -->
+
+        {% with messages = get_flashed_messages() %}
+
+            {% if messages %}
+
+                {% for message in messages %}
+
+                    <div class="flash">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+
+        <!-- ==========================================
+             ADMIN REGISTRATION FORM
+        =========================================== -->
+
+        <form
+            action="{{ url_for('auth.admin_register') }}"
+            method="POST"
+        >
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="registration_code">
+                Admin Registration Code
+            </label>
+
+            <input
+                type="password"
+                id="registration_code"
+                name="registration_code"
+                placeholder="Enter private registration code"
+                autocomplete="off"
+                required
+            >
+
+
+
+            <label for="username">
+                Admin Username
+            </label>
+
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter admin username"
+                required
+                autocomplete="username"
+            >
+
+
+            <label for="password">
+                Password
+            </label>
+
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter password"
+                required
+                autocomplete="new-password"
+            >
+
+
+            <label for="confirm_password">
+                Confirm Password
+            </label>
+
+            <input
+                type="password"
+                id="confirm_password"
+                name="confirm_password"
+                placeholder="Re-enter password"
+                required
+                autocomplete="new-password"
+            >
+
+
+            <button
+                type="submit"
+            >
+                CREATE ADMIN ACCOUNT
+            </button>
+
+        </form>
+
+        <a
+            href="{{ url_for('home') }}"
+            class="home-button"
+        >
+            BACK TO HOME
+        </a>
+
+    </div>
+
+
+</div>
+
+
+</body>
+
+</html>

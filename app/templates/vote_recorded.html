@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vote Recorded</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #198754;
+        }
+
+        .success {
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+
+        .serial-box {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f1f3f5;
+            border-radius: 8px;
+        }
+
+        .serial-number {
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            word-break: break-all;
+        }
+
+        .note {
+            margin-top: 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .button {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 22px;
+            background: #0d6efd;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .button:hover {
+            background: #0b5ed7;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="success">
+            ✓
+        </div>
+
+        <h1>{% if synthetic_evm_mode | default(false) %}Synthetic Transaction Recorded{% else %}Vote Recorded Successfully{% endif %}</h1>
+
+        <h2>
+            {{ election.title }}
+        </h2>
+
+        <div class="serial-box">
+
+            <p>
+                {% if synthetic_evm_mode | default(false) %}Your Synthetic Receipt Serial Number{% else %}Your Vote Serial Number{% endif %}
+            </p>
+
+            <div class="serial-number">
+                {{ serial_number }}
+            </div>
+
+        </div>
+
+        <div class="note">
+
+            <p>
+                {% if synthetic_evm_mode | default(false) %}Your synthetic transaction has been recorded locally.{% else %}Your vote has been securely recorded.{% endif %}
+            </p>
+
+            <p>
+                {% if synthetic_evm_mode | default(false) %}
+                    The synthetic candidate name is queued for Firebase synchronization.
+                {% elif election.privacy_mode == 'non_secret' %}
+                    This is a non-secret election. Your candidate choice and receipt serial number have been recorded together and queued for Firebase synchronization.
+                {% else %}
+                    Your candidate choice is kept secret.
+                {% endif %}
+            </p>
+
+            <p>
+                Please keep your serial number for your records.
+            </p>
+
+        </div>
+
+        <a
+            href="{{ url_for('home') }}"
+            class="button"
+        >
+            Return to Home Page
+        </a>
+
+    </div>
+
+
+    <div style="text-align:center; margin-top:20px;
+                color:#555; font-size:14px;"
+         role="status">
+
+        Redirecting to Home Page in
+        <strong id="receiptCountdown">5</strong>
+        seconds.
+
+    </div>
+
+    <script>
+        (function () {
+            let remaining = 5;
+
+            const countdown = document.getElementById(
+                "receiptCountdown"
+            );
+
+            const timer = setInterval(function () {
+                remaining--;
+
+                countdown.textContent = Math.max(
+                    remaining, 0
+                );
+
+                if (remaining <= 0) {
+                    clearInterval(timer);
+
+                    window.location.replace(
+                        {{ url_for('home') | tojson }}
+                    );
+                }
+            }, 1000);
+
+            window.addEventListener("pagehide", function () {
+                clearInterval(timer);
+            });
+        })();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Biometric Verification
+    </title>
+
+</head>
+
+<body>
+
+    <h1>
+        Secure Voting System
+    </h1>
+
+    <h2>
+        Biometric Verification
+    </h2>
+
+    <p>
+        Select your voter username first.
+    </p>
+
+    <p>
+        After selecting your username, use the
+        passkey registered for that voter account.
+    </p>
+
+    <hr>
+
+    <!-- ================================================= -->
+    <!-- USERNAME SELECTION                                -->
+    <!-- ================================================= -->
+
+    <label for="username">
+
+        <strong>
+            Select Username:
+        </strong>
+
+    </label>
+
+    <br><br>
+
+    <select id="username">
+
+        <option value="">
+            -- Select your username --
+        </option>
+
+        {% for voter in voters %}
+
+            <option value="{{ voter.username }}">
+                {{ voter.username }}
+            </option>
+
+        {% endfor %}
+
+    </select>
+
+    <br><br>
+
+    <!-- ================================================= -->
+    <!-- VERIFY BUTTON                                     -->
+    <!-- ================================================= -->
+
+    <button
+        id="authenticateButton"
+        type="button"
+        disabled
+    >
+        🔐 VERIFY WITH PASSKEY
+    </button>
+
+    <p id="status"></p>
+
+    <hr>
+
+    <p>
+        <strong>
+            Important:
+        </strong>
+    </p>
+
+    <p>
+        You must use the passkey registered for
+        the selected username.
+    </p>
+
+
+    <script>
+
+        // =================================================
+        // ELEMENTS
+        // =================================================
+
+        const usernameSelect =
+            document.getElementById(
+                "username"
+            );
+
+        const authenticateButton =
+            document.getElementById(
+                "authenticateButton"
+            );
+
+        const status =
+            document.getElementById(
+                "status"
+            );
+
+
+        // =================================================
+        // ENABLE BUTTON AFTER USERNAME SELECTION
+        // =================================================
+
+        usernameSelect.addEventListener(
+            "change",
+            function () {
+
+                if (usernameSelect.value) {
+
+                    authenticateButton.disabled =
+                        false;
+
+                    status.textContent =
+                        "";
+
+                } else {
+
+                    authenticateButton.disabled =
+                        true;
+
+                    status.textContent =
+                        "";
+
+                }
+
+            }
+        );
+
+
+        // =================================================
+        // BASE64URL → ARRAY BUFFER
+        // =================================================
+
+        function base64urlToArrayBuffer(
+            base64url
+        ) {
+
+            const padding =
+                "=".repeat(
+                    (4 - base64url.length % 4) % 4
+                );
+
+            const base64 =
+                (
+                    base64url + padding
+                )
+                .replace(
+                    /-/g,
+                    "+"
+                )
+                .replace(
+                    /_/g,
+                    "/"
+                );
+
+            const binary =
+                window.atob(
+                    base64
+                );
+
+            const bytes =
+                new Uint8Array(
+                    binary.length
+                );
+
+            for (
+                let i = 0;
+                i < binary.length;
+                i++
+            ) {
+
+                bytes[i] =
+                    binary.charCodeAt(i);
+
+            }
+
+            return bytes.buffer;
+        }
+
+
+        // =================================================
+        // ARRAY BUFFER → BASE64URL
+        // =================================================
+
+        function arrayBufferToBase64url(
+            buffer
+        ) {
+
+            const bytes =
+                new Uint8Array(
+                    buffer
+                );
+
+            let binary = "";
+
+            for (
+                const byte of bytes
+            ) {
+
+                binary +=
+                    String.fromCharCode(
+                        byte
+                    );
+
+            }
+
+            return btoa(
+                binary
+            )
+            .replace(
+                /\+/g,
+                "-"
+            )
+            .replace(
+                /\//g,
+                "_"
+            )
+            .replace(
+                /=/g,
+                ""
+            );
+        }
+
+
+        // =================================================
+        // PREPARE AUTHENTICATION OPTIONS
+        // =================================================
+
+        function prepareAuthenticationOptions(
+            options
+        ) {
+
+            // Convert challenge from Base64URL
+            // to ArrayBuffer.
+
+            options.challenge =
+                base64urlToArrayBuffer(
+                    options.challenge
+                );
+
+
+            // Convert every allowed credential ID
+            // from Base64URL to ArrayBuffer.
+
+            if (
+                options.allowCredentials
+            ) {
+
+                options.allowCredentials =
+                    options.allowCredentials.map(
+                        credential => {
+
+                            return {
+
+                                ...credential,
+
+                                id:
+                                    base64urlToArrayBuffer(
+                                        credential.id
+                                    )
+
+                            };
+
+                        }
+                    );
+
+            }
+
+            return options;
+        }
+
+
+        // =================================================
+        // CONVERT CREDENTIAL TO JSON
+        // =================================================
+
+        function credentialToJSON(
+            credential
+        ) {
+
+            return {
+
+                id:
+                    credential.id,
+
+                rawId:
+                    arrayBufferToBase64url(
+                        credential.rawId
+                    ),
+
+                response: {
+
+                    clientDataJSON:
+                        arrayBufferToBase64url(
+                            credential.response
+                                .clientDataJSON
+                        ),
+
+                    authenticatorData:
+                        arrayBufferToBase64url(
+                            credential.response
+                                .authenticatorData
+                        ),
+
+                    signature:
+                        arrayBufferToBase64url(
+                            credential.response
+                                .signature
+                        ),
+
+                    userHandle:
+                        credential.response
+                            .userHandle
+                            ? arrayBufferToBase64url(
+                                credential.response
+                                    .userHandle
+                            )
+                            : null
+
+                },
+
+                type:
+                    credential.type,
+
+                clientExtensionResults:
+                    credential.getClientExtensionResults(),
+
+                authenticatorAttachment:
+                    credential.authenticatorAttachment
+
+            };
+
+        }
+
+
+        // =================================================
+        // BIOMETRIC VERIFICATION
+        // =================================================
+
+        authenticateButton.addEventListener(
+            "click",
+            async function () {
+
+                try {
+
+                    const username =
+                        usernameSelect.value;
+
+
+                    // -----------------------------------------
+                    // CHECK USERNAME
+                    // -----------------------------------------
+
+                    if (!username) {
+
+                        status.textContent =
+                            "Please select your username first.";
+
+                        return;
+
+                    }
+
+
+                    authenticateButton.disabled =
+                        true;
+
+
+                    status.textContent =
+                        "Preparing biometric verification...";
+
+
+                    // -----------------------------------------
+                    // REQUEST AUTHENTICATION OPTIONS
+                    // -----------------------------------------
+
+                    const response =
+                        await fetch(
+
+                            "{{ url_for('auth.biometric_login_options') }}",
+
+                            {
+
+                                method:
+                                    "POST",
+
+                                headers: {
+
+                                    "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type":
+                                        "application/json"
+
+                                },
+
+                                body:
+                                    JSON.stringify({
+
+                                        username:
+                                            username
+
+                                    })
+
+                            }
+                        );
+
+
+                    const data =
+                        await response.json();
+
+
+                    if (!response.ok) {
+
+                        throw new Error(
+
+                            data.message ||
+                            "Could not start biometric verification."
+
+                        );
+
+                    }
+
+
+                    // -----------------------------------------
+                    // PARSE OPTIONS
+                    // -----------------------------------------
+
+                    const options =
+                        JSON.parse(
+                            data.options
+                        );
+
+
+                    prepareAuthenticationOptions(
+                        options
+                    );
+
+
+                    // -----------------------------------------
+                    // START WINDOWS HELLO / PASSKEY
+                    // -----------------------------------------
+
+                    status.textContent =
+                        "Please verify using the passkey registered for " +
+                        username +
+                        "...";
+
+
+                    const credential =
+                        await navigator.credentials.get({
+
+                            publicKey:
+                                options
+
+                        });
+
+
+                    if (!credential) {
+
+                        throw new Error(
+                            "No passkey credential was returned."
+                        );
+
+                    }
+
+
+                    // -----------------------------------------
+                    // CONVERT CREDENTIAL
+                    // -----------------------------------------
+
+                    const credentialJSON =
+                        credentialToJSON(
+                            credential
+                        );
+
+
+                    // -----------------------------------------
+                    // SEND CREDENTIAL TO SERVER
+                    // -----------------------------------------
+
+                    status.textContent =
+                        "Verifying your passkey...";
+
+
+                    const verifyResponse =
+                        await fetch(
+
+                            "{{ url_for('auth.biometric_login_verify') }}",
+
+                            {
+
+                                method:
+                                    "POST",
+
+                                headers: {
+
+                                    "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type":
+                                        "application/json"
+
+                                },
+
+                                body:
+                                    JSON.stringify(
+                                        credentialJSON
+                                    )
+
+                            }
+                        );
+
+
+                    const result =
+                        await verifyResponse.json();
+
+
+                    // -----------------------------------------
+                    // CHECK SERVER RESULT
+                    // -----------------------------------------
+
+                    if (
+                        !verifyResponse.ok ||
+                        !result.success
+                    ) {
+
+                        throw new Error(
+
+                            result.message ||
+                            "Biometric verification failed."
+
+                        );
+
+                    }
+
+
+                    // -----------------------------------------
+                    // SUCCESS
+                    // -----------------------------------------
+
+                    status.textContent =
+                        "✓ Biometric verification successful. " +
+                        "Entering Virtual EVM...";
+
+
+                    window.location.href =
+                        result.redirect;
+
+                }
+
+                catch (error) {
+
+                    console.error(
+                        error
+                    );
+
+                    status.textContent =
+                        "Authentication error: " +
+                        error.message;
+
+                    authenticateButton.disabled =
+                        false;
+
+                }
+
+            }
+        );
+
+    </script>
+
+</body>
+
+</html>

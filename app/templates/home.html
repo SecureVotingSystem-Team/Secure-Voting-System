@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Secure Digital Voting System
+    </title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+        }
+
+        .header {
+            background: #17202a;
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .header p {
+            font-size: 18px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .button {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 15px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 6px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .voter {
+            background: #2471a3;
+            color: white;
+        }
+
+        .admin {
+            background: #17202a;
+            color: white;
+        }
+
+        .registration {
+            background: #229954;
+            color: white;
+        }
+
+        .description {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #ddd;
+            margin: 30px 0;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+    <h1>
+        Secure Digital Voting System
+    </h1>
+
+    <p>
+        Cloud-Based Secure Electronic Voting Platform
+    </p>
+
+</div>
+
+<div class="container">
+
+    <!-- VOTER SECTION -->
+
+    <div class="card">
+
+        <h2>
+            Voter Access
+        </h2>
+
+        <p class="description">
+            Register your face using your laptop webcam
+            and use face recognition verification to
+            securely access the Virtual EVM.
+        </p>
+
+        
+
+<a
+            href="{{ url_for('auth.face_setup') }}"
+            class="button voter"
+        >
+            REGISTER FACE BIOMETRIC
+        </a>
+
+        <a
+            href="{{ url_for('auth.face_login') }}"
+            class="button voter"
+        >
+            FACE VERIFICATION
+        </a>
+
+    </div>
+
+    <!-- ADMIN SECTION -->
+
+    <div class="card">
+
+        <h2>
+            Administrator Access
+        </h2>
+
+        <p class="description">
+            Administrators can manage elections,
+            manage candidates and monitor election
+            vote totals.
+        </p>
+
+        <a
+            href="{{ url_for('auth.admin_register') }}"
+            class="button admin"
+            style="margin-bottom:12px;"
+        >
+            ADMIN REGISTRATION
+        </a>
+
+        <p style="font-size:12px;">
+            Private administrator registration code required.
+        </p>
+
+        <a
+            href="{{ url_for('auth.login') }}"
+            class="button admin"
+        >
+            ADMIN LOGIN
+        </a>
+
+        
+
+    </div>
+
+</div>
+
+</body>
+
+</html>

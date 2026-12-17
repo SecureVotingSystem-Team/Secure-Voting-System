@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Voter Dashboard</title>
+
+</head>
+
+<body>
+
+    <h1>Voter Dashboard</h1>
+
+    <p>
+        Welcome,
+        <strong>{{ user.username }}</strong>.
+    </p>
+
+    <p>
+        Your account is logged in successfully.
+    </p>
+
+    <p>
+        Role:
+        <strong>{{ user.role }}</strong>
+    </p>
+
+    <hr>
+
+    <h2>Biometric Authentication</h2>
+
+    <p>
+        Biometric enrollment is supervised by an administrator.
+        Contact your election administrator for enrollment assistance.
+    </p>
+
+    <hr>
+
+    <h2>Voting System</h2>
+
+    <p>
+        View active elections and candidates.
+    </p>
+
+    <a href="{{ url_for('voting.elections') }}">
+
+        <button type="button">
+            View Available Elections
+        </button>
+
+    </a>
+
+    <hr>
+
+    <form method="POST"
+          action="{{ url_for('auth.logout') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            Logout
+        </button>
+
+    </form>
+
+</body>
+
+</html>

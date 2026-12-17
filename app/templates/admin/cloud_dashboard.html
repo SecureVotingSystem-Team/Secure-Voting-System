@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Election Cloud Dashboard</title><style>
+body{font:16px Arial,sans-serif;background:#f4f6f8;color:#17202a;margin:0}main{max-width:900px;margin:30px auto;padding:24px;background:white;border:1px solid #ddd;border-radius:14px}h1{font-size:25px}h2{font-size:19px;margin-top:28px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.metric{border:1px solid #ddd;border-radius:12px;padding:16px}.metric strong{display:block;font-size:28px;margin-top:12px}.muted{color:#555;font-size:14px}.bar{height:8px;background:#eee;border-radius:8px;overflow:hidden;margin:8px 0 18px}.fill{background:#16834c;height:100%}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #ddd}select,button{padding:10px;margin:8px 0}a{color:#17669a}.result{display:flex;justify-content:space-between;gap:10px}
+</style></head><body><main><a href="{{ url_for('admin.dashboard') }}">Back to administrator dashboard</a><h1>Election Cloud Dashboard</h1><p class="muted">Firebase: voting-main-d7d2c · {{ status }}</p><form method="get"><label for="election">Election</label> <select id="election" name="election_id">{% for e in elections %}<option value="{{ e.id }}" {% if election and e.id == election.id %}selected{% endif %}>{{ e.title }} ({{ e.status }})</option>{% endfor %}</select> <button>Refresh</button></form>
+{% if metrics %}<div class="grid"><div class="metric">Registered voters (system-wide)<strong>{{ metrics.registered }}</strong></div><div class="metric">Voters completed<strong>{{ metrics.completed }}</strong></div><div class="metric">Participation / current roster<strong>{{ '%.1f'|format(100*metrics.completed/metrics.registered) if metrics.registered else '0' }}%</strong></div><div class="metric">Aggregate snapshot synchronization<strong>{{ metrics.cloud.percent ~ '%' if metrics.cloud.percent is not none else 'N/A' }}</strong></div></div><p class="muted">Counts above are local database values. {{ metrics.cloud.message }}. {% if metrics.cloud.timestamp %} Cloud snapshot created: {{ metrics.cloud.timestamp }}. {% endif %} Current roster is not a historical eligibility snapshot.</p>
+<h2>Final election results - Local</h2>
+
+<p class="muted">{{ metrics.local_status }}</p>
+
+{% if election.status == 'closed' and metrics.local_results %}
+
+<p><b>Total votes received: {{ metrics.votes }}</b></p>
+
+{% for r in metrics.local_results %}
+<div class="result">
+    <b>{{ r.name }}</b>
+    <span>{{ r.count }} votes | {{ r.percent }}%</span>
+</div>
+
+<div class="bar">
+    <div class="fill" style="width:{{ r.percent }}%"></div>
+</div>
+{% endfor %}
+
+{% endif %}
+
+<h2>Final election results — Firebase</h2>{% for r in results %}<div class="result"><b>{{ r.name }}</b><span>{{ r.count }} votes · {{ r.percent }}%</span></div><div class="bar"><div class="fill" style="width:{{ r.percent }}%"></div></div>{% else %}<p>{{ status }}</p>{% endfor %}<h2>Registered voter participation</h2><p class="muted">Local administrator-only roster. Ballot serials are not linked to voter identities.</p><table><thead><tr><th>Registered name</th><th>Participation</th></tr></thead><tbody>{% for v in metrics.roster %}<tr><td>{{ v.name }}</td><td>{{ 'Voted' if v.voted else 'Not voted' }}</td></tr>{% endfor %}</tbody></table>{% endif %}</main></body></html>

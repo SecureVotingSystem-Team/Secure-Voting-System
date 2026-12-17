@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Virtual EVM</title>
+
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+
+        body {
+
+            margin: 0;
+
+            background: #eeeeee;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+        }
+
+
+        .top-bar {
+
+            background: #222222;
+
+            color: white;
+
+            text-align: center;
+
+            padding: 18px;
+
+            font-size: 28px;
+
+            font-weight: bold;
+
+            letter-spacing: 2px;
+
+        }
+
+
+        .evm {
+
+            width: 90%;
+
+            max-width: 850px;
+
+            margin: 35px auto;
+
+            background: #d9d9d9;
+
+            border: 4px solid #333333;
+
+            border-radius: 12px;
+
+            padding: 25px;
+
+            box-shadow:
+                0 5px 15px
+                rgba(0, 0, 0, 0.3);
+
+        }
+
+
+        .election-header {
+
+            background: white;
+
+            border: 2px solid #444444;
+
+            padding: 20px;
+
+            text-align: center;
+
+            margin-bottom: 25px;
+
+        }
+
+
+        .election-header h1 {
+
+            margin: 0 0 10px 0;
+
+            font-size: 28px;
+
+        }
+
+
+        .status {
+
+            display: inline-block;
+
+            background: #198754;
+
+            color: white;
+
+            padding: 7px 18px;
+
+            border-radius: 20px;
+
+            font-weight: bold;
+
+        }
+
+
+        .instruction {
+
+            text-align: center;
+
+            font-size: 18px;
+
+            font-weight: bold;
+
+            margin-bottom: 20px;
+
+        }
+
+
+        .candidate {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            background: white;
+
+            border: 2px solid #555555;
+
+            margin: 12px 0;
+
+            padding: 18px 22px;
+
+            min-height: 70px;
+
+            cursor: pointer;
+
+        }
+
+
+        .candidate:hover {
+
+            background: #f5f5f5;
+
+        }
+
+
+        .candidate-name {
+
+            font-size: 20px;
+
+            font-weight: bold;
+
+        }
+
+
+        .candidate input {
+
+            width: 25px;
+
+            height: 25px;
+
+            cursor: pointer;
+
+        }
+
+
+        .vote-panel {
+
+            margin-top: 30px;
+
+            text-align: center;
+
+            background: #bbbbbb;
+
+            border: 2px solid #444444;
+
+            padding: 25px;
+
+        }
+
+
+        .vote-button {
+
+            font-size: 22px;
+
+            font-weight: bold;
+
+            padding: 15px 50px;
+
+            cursor: pointer;
+
+            border: 3px solid #222222;
+
+            border-radius: 6px;
+
+            background: white;
+
+        }
+
+
+        .vote-button:hover {
+
+            background: #eeeeee;
+
+        }
+
+
+        .vote-button:disabled {
+
+            cursor: not-allowed;
+
+            opacity: 0.5;
+
+        }
+
+
+        #message {
+
+            margin-top: 20px;
+
+            font-size: 18px;
+
+            font-weight: bold;
+
+        }
+
+
+        .security-info {
+
+            margin-top: 25px;
+
+            background: white;
+
+            border: 1px solid #777777;
+
+            padding: 15px;
+
+            text-align: center;
+
+            font-size: 14px;
+
+        }
+
+
+        .back-home {
+
+            text-align: center;
+
+            margin-top: 20px;
+
+        }
+
+
+        .back-home button {
+
+            padding: 10px 25px;
+
+            font-size: 16px;
+
+            cursor: pointer;
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+    
+    <!-- VIRTUAL EVM LOCK OVERLAY -->
+    <div id="evmLockOverlay" style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(0, 0, 0, 0.92);
+        color: white;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+    ">
+
+        <div style="
+            background: #171717;
+            border: 2px solid #ffffff;
+            border-radius: 10px;
+            padding: 35px 25px;
+            max-width: 550px;
+            width: 100%;
+        ">
+
+            <h1>VIRTUAL EVM LOCKED</h1>
+
+            <p>
+                A CCTV safety violation has been confirmed.
+            </p>
+
+            <p>
+                Voting is disabled until you return to the HOME page.
+            </p>
+
+            <button
+                type="button"
+                onclick="returnHome()"
+                style="
+                    margin-top: 25px;
+                    padding: 13px 40px;
+                    font-size: 18px;
+                    font-weight: bold;
+                    background: white;
+                    color: black;
+                    border: 2px solid white;
+                    border-radius: 6px;
+                    cursor: pointer;
+                "
+            >
+                HOME
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <div class="top-bar">
+
+        SECURE VOTING SYSTEM
+
+    </div>
+
+
+    <div class="evm">
+
+
+        <!-- ============================================== -->
+        <!-- ELECTION INFORMATION -->
+        <!-- ============================================== -->
+
+        <div class="election-header">
+
+            <h1>
+
+                {{ election.title }}
+        {% if synthetic_evm_mode | default(false) %}
+        <span style="display:block;color:#b45309;font-size:16px;">
+            SYNTHETIC DEMONSTRATION - NOT A REAL VOTE
+        </span>
+        {% endif %}
+
+            </h1>
+
+            <div class="status">
+
+                {% if synthetic_evm_mode | default(false) %}DEMONSTRATION ACTIVE{% else %}ELECTION OPEN{% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- ============================================== -->
+        <!-- INSTRUCTION -->
+        <!-- ============================================== -->
+
+        <div class="instruction">
+
+            SELECT ONE CANDIDATE
+
+        </div>
+
+
+        <!-- ============================================== -->
+        <!-- CANDIDATES -->
+        <!-- ============================================== -->
+
+        <form id="voteForm">
+
+            {% if not (synthetic_evm_mode | default(false))
+                  and election.privacy_mode == 'non_secret' %}
+
+            <div style="background:#fff3cd;
+                        border:2px solid #b45309;
+                        padding:18px;
+                        margin-bottom:20px;
+                        border-radius:8px;">
+
+                <h3>NON-SECRET VOTING NOTICE</h3>
+
+                <p>
+                    This election is not a secret ballot.
+                    Your selected candidate name and original receipt
+                    serial will be stored together locally and sent
+                    to Firebase. Authorized record holders may retrieve
+                    your choice. Your receipt could be used to establish
+                    how you voted. Do not proceed if you do not agree
+                    to these conditions.
+                </p>
+
+                <label>
+                    <input type="checkbox"
+                           id="nonSecretAcknowledgement">
+                    I understand and accept these voting
+                    privacy conditions.
+                </label>
+
+            </div>
+
+            {% endif %}
+
+
+
+
+            {% for candidate in election.candidates %}
+
+
+                <label
+                    class="candidate"
+                    for="candidate{{ candidate.id }}"
+                >
+
+
+                    <span class="candidate-name">
+
+                        {{ candidate.name }}
+
+                    </span>
+
+
+                    <input
+
+                        type="radio"
+
+                        name="candidate"
+
+                        value="{{ candidate.id }}"
+
+                        id="candidate{{ candidate.id }}"
+
+                    >
+
+
+                </label>
+
+
+            {% endfor %}
+
+
+            <!-- ========================================== -->
+            <!-- VOTE BUTTON -->
+            <!-- ========================================== -->
+
+            <div class="vote-panel">
+
+
+                <button
+
+                    type="button"
+
+                    class="vote-button"
+
+                    id="voteButton"
+
+                    onclick="castVote()"
+
+                >
+
+                    {% if synthetic_evm_mode | default(false) %}RECORD SYNTHETIC VOTE{% else %}CAST VOTE{% endif %}
+
+                </button>
+
+
+                <div id="message"></div>
+
+
+            </div>
+
+
+        </form>
+
+        
+        
+        <!-- CCTV SURVEILLANCE NOTICE -->
+        <div id="cctvPanel" style="
+            margin-top: 25px;
+            padding: 15px;
+            background: #f4f8fb;
+            border: 1px solid #2471a3;
+            border-radius: 8px;
+            text-align: center;
+        ">
+            <p id="cctvStatus" role="status" style="
+                margin: 0;
+                color: #2471a3;
+                font-weight: bold;
+            ">
+                Connecting to CCTV surveillance...
+            </p>
+        </div>
+
+
+
+        <!-- ============================================== -->
+        <!-- SECURITY INFORMATION -->
+        <!-- ============================================== -->
+
+        <div class="security-info">
+
+            ✓ {% if synthetic_evm_mode | default(false) %}Administrator authorization verified{% else %}Biometric verification completed{% endif %}
+
+            <br>
+
+            ✓ {% if synthetic_evm_mode | default(false) %}Synthetic test mode enabled{% else %}Voter identity authenticated{% endif %}
+
+            <br>
+
+            ✓ {% if synthetic_evm_mode | default(false) %}No real ballot will be recorded{% else %}Election is currently open{% endif %}
+
+        </div>
+
+
+        <div class="back-home">
+
+            <button
+                type="button"
+                id="homeButton"
+                onclick="returnHome()"
+            >
+                HOME
+            </button>
+
+        </div>
+
+
+    </div>
+
+
+    <script>
+        // ==========================================
+        // AUTOMATIC CCTV VOICE ALERTS
+        // ==========================================
+
+        let voiceAlertsEnabled = true;
+        let warningVoiceTimer = null;
+        let activeVoiceMessage = "";
+        let warningActive = false;
+
+        const cctvStatus = document.getElementById("cctvStatus");
+        const voteButton = document.getElementById("voteButton");
+        const lockOverlay = document.getElementById("evmLockOverlay");
+
+        let monitoringStarted = false;
+        let cctvBackgroundFeed = null;
+        let statusPollingTimer = null;
+
+        let lastProcessedWarningId = 0;
+        let warningDisplayed = false;
+        let evmLocked = false;
+
+
+        // ==========================================
+        // SPEAK CCTV ALERT
+        // ==========================================
+
+        function speakCCTVAlert(message, replaceCurrent = false) {
+
+            if (!voiceAlertsEnabled) {
+                return;
+            }
+
+            if (!("speechSynthesis" in window)) {
+                console.warn("Speech is not supported by this browser.");
+                return;
+            }
+
+            if (replaceCurrent) {
+                window.speechSynthesis.cancel();
+            } else if (
+                window.speechSynthesis.speaking ||
+                window.speechSynthesis.pending
+            ) {
+                return;
+            }
+
+            const speech = new SpeechSynthesisUtterance(message);
+
+            speech.lang = "en-IN";
+            speech.rate = 0.9;
+            speech.volume = 1;
+
+            window.speechSynthesis.speak(speech);
+        }
+
+
+        // ==========================================
+        // AUTOMATIC REPEATING WARNING
+        // ==========================================
+
+        function startRepeatingVoice(message) {
+
+            activeVoiceMessage = message;
+            warningActive = true;
+
+            if (warningVoiceTimer) {
+                clearInterval(warningVoiceTimer);
+            }
+
+            // Speak immediately.
+            speakCCTVAlert(message, true);
+
+            // Repeat every 8 seconds while CCTV is active.
+            warningVoiceTimer = setInterval(function () {
+
+                if (
+                    monitoringStarted &&
+                    warningActive &&
+                    !window.speechSynthesis.speaking &&
+                    !window.speechSynthesis.pending
+                ) {
+                    speakCCTVAlert(activeVoiceMessage);
+                }
+
+            }, 8000);
+        }
+
+        // ==========================================
+        // START CCTV MONITORING
+        // ==========================================
+
+        function startCCTVMonitoring() {
+            if (monitoringStarted) return;
+
+            monitoringStarted = true;
+
+            cctvBackgroundFeed = document.createElement("img");
+            cctvBackgroundFeed.alt = "";
+            cctvBackgroundFeed.style.display = "none";
+
+            cctvBackgroundFeed.src = "{{ url_for('cctv.video') }}";
+
+            document.body.appendChild(cctvBackgroundFeed);
+
+            if (cctvStatus) {
+                cctvStatus.textContent =
+                    "You are under CCTV surveillance.";
+            }
+
+            // Start checking CCTV status.
+            checkCCTVStatus();
+
+            statusPollingTimer = setInterval(
+                checkCCTVStatus,
+                1000
+            );
+        }
+
+
+        // ==========================================
+        // CHECK CCTV STATUS FROM FLASK
+        // ==========================================
+
+        async function checkCCTVStatus() {
+
+            try {
+
+                const response = await fetch(
+                    "{{ url_for('cctv.status') }}",
+                    {
+                        method: "GET",
+                        cache: "no-store"
+                    }
+                );
+
+                if (!response.ok) {
+                    console.error("Could not retrieve CCTV status.");
+                    return;
+                }
+
+                const state = await response.json();
+
+                const stage = Number(state.stage || 0);
+                const warningId = Number(state.warning_id || 0);
+
+
+                // ======================================
+                // FIRST EVIDENCE IMAGE: START WARNING
+                // ======================================
+
+                if (warningId > lastProcessedWarningId) {
+
+                    lastProcessedWarningId = warningId;
+                    warningDisplayed = true;
+
+                    const warningMessage =
+                        state.alert_message ||
+                        "A CCTV safety violation has been detected.";
+
+                    cctvStatus.textContent =
+                        "WARNING: " + warningMessage +
+                        " First evidence image captured. " +
+                        "Please follow the voting rules.";
+
+                    startRepeatingVoice(
+                        "Warning! " + warningMessage +
+                        " Your first evidence image has been captured. " +
+                        "Please follow the voting rules."
+                    );
+                }
+
+
+                // ======================================
+                // SECOND IMAGE: LOCK THE EVM
+                // ======================================
+
+                if (stage === 2 || state.locked) {
+
+                    cctvStatus.textContent =
+                        "VIRTUAL EVM LOCKED: Second violation image captured.";
+
+                    lockVirtualEVM();
+                }
+
+
+                // ======================================
+                // NORMAL CCTV STATUS
+                // ======================================
+
+                else if (stage === 0 && !warningDisplayed) {
+
+                    cctvStatus.textContent =
+                        "You are under CCTV surveillance. " +
+                        "No active violation detected.";
+                }
+
+            } catch (error) {
+
+                console.error("CCTV status error:", error);
+
+            }
+        }
+
+        // ==========================================
+        // LOCK THE VIRTUAL EVM
+        // ==========================================
+
+        function lockVirtualEVM() {
+            if (evmLocked) return;
+
+            evmLocked = true;
+
+            // Disable the vote button.
+            voteButton.disabled = true;
+
+            // Disable all candidate selection buttons.
+            document.querySelectorAll(
+                'input[name="candidate"]'
+            ).forEach(function (radio) {
+                radio.disabled = true;
+            });
+
+            // Disable candidate labels visually.
+            document.querySelectorAll(".candidate").forEach(
+                function (candidate) {
+                    candidate.style.cursor = "not-allowed";
+                    candidate.style.opacity = "0.5";
+                }
+            );
+
+            // Display lock message.
+            cctvStatus.textContent =
+                "VIRTUAL EVM LOCKED: Two violation images captured.";
+
+            // Display the full-screen lock overlay.
+            lockOverlay.style.display = "flex";
+
+            // Speak the final warning.
+            startRepeatingVoice(
+                "Your Virtual E V M has been locked due to repeated " +
+                "C C T V violations. Voting is now disabled."
+            );
+
+            // Do not stop CCTV here. Keep monitoring active.
+        }
+
+
+        // ==========================================
+        // STOP CCTV MONITORING
+        // ==========================================
+
+        function stopCCTVMonitoring() {
+            if (statusPollingTimer) {
+                clearInterval(statusPollingTimer);
+                statusPollingTimer = null;
+            }
+
+            if (cctvBackgroundFeed) {
+                cctvBackgroundFeed.removeAttribute("src");
+                cctvBackgroundFeed.remove();
+                cctvBackgroundFeed = null;
+            }
+
+            monitoringStarted = false;
+
+            if (cctvStatus) {
+                cctvStatus.textContent =
+                    "CCTV surveillance has stopped.";
+            }
+
+            // Stop all automatic voice warnings.
+            warningActive = false;
+            activeVoiceMessage = "";
+
+            if (warningVoiceTimer) {
+                clearInterval(warningVoiceTimer);
+                warningVoiceTimer = null;
+            }
+
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        
+        // ==========================================
+        // RETURN HOME AND RESET CCTV LOCK
+        // ==========================================
+
+        async function returnHome() {
+
+            const homeButton = document.getElementById("homeButton");
+
+            homeButton.disabled = true;
+            homeButton.textContent = "Returning...";
+
+            try {
+
+                const response = await fetch(
+                    "{{ url_for('cctv.reset_lock') }}",
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({})
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Could not reset CCTV lock."
+                    );
+                }
+
+                stopCCTVMonitoring();
+
+                window.location.href = "{{ url_for('home') }}";
+
+            } catch (error) {
+
+                console.error("CCTV reset error:", error);
+
+                homeButton.disabled = false;
+                homeButton.textContent = "HOME";
+
+                alert(
+                    "Could not reset the CCTV lock. Please try again."
+                );
+            }
+        }
+        // ==========================================
+        // CAST VOTE
+        // ==========================================
+
+        async function castVote() {
+
+            const selected = document.querySelector(
+                'input[name="candidate"]:checked'
+            );
+
+            const message = document.getElementById("message");
+
+            // Prevent voting if CCTV has locked the EVM.
+            if (evmLocked) {
+                message.textContent =
+                    "Voting is disabled because the Virtual EVM is locked.";
+                return;
+            }
+
+            if (!selected) {
+                message.textContent =
+                    "Please select a candidate before voting.";
+                return;
+            }
+
+
+            const acknowledgement = document.getElementById(
+                "nonSecretAcknowledgement"
+            );
+
+            if (acknowledgement && !acknowledgement.checked) {
+                message.textContent =
+                    "Please acknowledge the voting privacy notice.";
+                return;
+            }
+
+            const candidateLabel = document.querySelector(
+                'label[for="' + selected.id + '"]'
+            );
+
+            let candidateName = "the selected candidate";
+
+            if (candidateLabel) {
+                const nameElement =
+                    candidateLabel.querySelector(".candidate-name");
+
+                if (nameElement) {
+                    candidateName = nameElement.textContent.trim();
+                }
+            }
+
+            const confirmed = confirm(
+                "Confirm your vote for " +
+                candidateName +
+                "?\n\n" +
+                {% if synthetic_evm_mode | default(false) %}
+                "This creates an independent synthetic test record."
+                {% else %}
+                "You cannot vote again in this election."
+                {% endif %}
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            voteButton.disabled = true;
+
+            message.textContent =
+                "{% if synthetic_evm_mode | default(false) %}Recording synthetic transaction...{% else %}Recording your vote securely...{% endif %}";
+
+            try {
+                const response = await fetch(
+                    "{% if synthetic_evm_mode | default(false) %}{{ url_for('admin.synthetic_evm_cast') }}{% else %}{{ url_for('voting.cast_vote', election_id=election.id) }}{% endif %}",
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            candidate_id: selected.value,
+                            privacy_acknowledged: Boolean(
+                                acknowledgement &&
+                                acknowledgement.checked
+                            ),
+                            privacy_notice_version: acknowledgement
+                                ? "non-secret-v1"
+                                : null
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Vote recording failed."
+                    );
+                }
+
+                message.textContent =
+                    "✓ {% if synthetic_evm_mode | default(false) %}Synthetic transaction recorded successfully.{% else %}Vote recorded successfully.{% endif %}";
+
+                stopCCTVMonitoring();
+
+                setTimeout(function () {
+                    window.location.href = result.redirect;
+                }, 1000);
+
+            } catch (error) {
+                console.error("Vote error:", error);
+
+                message.textContent =
+                    "Vote error: " + error.message;
+
+                // Do not re-enable voting if the EVM is locked.
+                if (!evmLocked) {
+                    voteButton.disabled = false;
+                }
+            }
+        }
+
+
+        // ==========================================
+        // START MONITORING WHEN PAGE OPENS
+        // ==========================================
+
+        window.addEventListener(
+            "DOMContentLoaded",
+            startCCTVMonitoring
+        );
+
+        window.addEventListener(
+            "pagehide",
+            stopCCTVMonitoring
+        );
+
+    </script>
+
+</body>
+
+</html>

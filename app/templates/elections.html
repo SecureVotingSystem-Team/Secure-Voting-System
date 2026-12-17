@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Available Elections
+    </title>
+
+    <style>
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        .header {
+            background: #17202a;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .election-card {
+            background: white;
+            margin-bottom: 25px;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .election-card h2 {
+            margin-top: 0;
+        }
+
+        .description {
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .dates {
+            margin-top: 15px;
+            color: #666;
+        }
+
+        .active {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #229954;
+            color: white;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .vote-button {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 13px 22px;
+            background: #2471a3;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .vote-button:hover {
+            opacity: 0.9;
+        }
+
+        .back-button {
+            display: inline-block;
+            padding: 12px 20px;
+            background: #566573;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .empty {
+            background: white;
+            padding: 30px;
+            text-align: center;
+            border-radius: 10px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="header">
+
+    <h1>
+        Available Elections
+    </h1>
+
+    <p>
+        Select an election to cast your vote
+    </p>
+
+</div>
+
+
+<div class="container" id="liveElectionList">
+
+
+    {% if elections %}
+
+
+        {% for election in elections %}
+
+
+            <div class="election-card" data-live-election-card="{{ election.id }}">
+
+
+                <span class="active">
+                    ELECTION OPEN
+                </span>
+
+
+                <h2>
+                    {{ election.title }}
+                </h2>
+
+
+                {% if election.description %}
+
+                    <p class="description">
+                        {{ election.description }}
+                    </p>
+
+                {% endif %}
+
+
+                <div class="dates">
+
+                    <strong>
+                        Starts:
+                    </strong>
+
+                    {{ election.start_date }}
+
+
+                    <br>
+
+
+                    <strong>
+                        Ends:
+                    </strong>
+
+                    {{ election.end_date }}
+
+                </div>
+
+
+                <a
+                    href="{{ url_for(
+                        'voting.virtual_evm',
+                        election_id=election.id
+                    ) }}"
+                    class="vote-button"
+                >
+                    VOTE IN THIS ELECTION
+                </a>
+
+
+            </div>
+
+
+        {% endfor %}
+
+
+    {% else %}
+
+
+        <div class="empty">
+
+            <h2>
+                No Active Elections
+            </h2>
+
+            <p>
+                There are currently no elections open for voting.
+            </p>
+
+        </div>
+
+
+    {% endif %}
+
+
+    <br>
+
+
+    <a
+        href="{{ url_for('home') }}"
+        class="back-button"
+    >
+        BACK TO HOME
+    </a>
+
+
+</div>
+
+
+
+<script>
+(function () {
+    "use strict";
+
+    let busy = false;
+
+    async function updateElectionPage() {
+        if (busy || document.hidden) return;
+
+        busy = true;
+
+        try {
+            const response = await fetch(window.location.href, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                redirect: "error"
+            });
+
+            if (!response.ok) return;
+
+            const html = await response.text();
+
+            const fresh = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            // ADMIN DASHBOARD: Update only election status.
+
+            document.querySelectorAll(
+                "[data-live-election]"
+            ).forEach(function (element) {
+
+                const id = element.dataset.liveElection;
+
+                const next = fresh.querySelector(
+                    '[data-live-election="' + id + '"]'
+                );
+
+                if (!next) return;
+
+                if (element.innerHTML !== next.innerHTML) {
+                    element.innerHTML = next.innerHTML;
+                }
+            });
+
+            // Keep the corresponding status dropdown synchronized.
+
+            document.querySelectorAll(
+                "[data-live-status-select]"
+            ).forEach(function (element) {
+
+                if (document.activeElement === element) return;
+
+                const id = element.dataset.liveStatusSelect;
+
+                const next = fresh.querySelector(
+                    '[data-live-status-select="' + id + '"]'
+                );
+
+                if (next && element.value !== next.value) {
+                    element.value = next.value;
+                }
+            });
+
+            // VOTER DASHBOARD: Update only the election list.
+
+            const currentList = document.getElementById(
+                "liveElectionList"
+            );
+
+            const nextList = fresh.getElementById(
+                "liveElectionList"
+            );
+
+            if (currentList && nextList) {
+
+                function electionIds(container) {
+                    return Array.from(
+                        container.querySelectorAll(
+                            "[data-live-election-card]"
+                        )
+                    ).map(function (card) {
+                        return card.dataset.liveElectionCard;
+                    }).join(",");
+                }
+
+                if (
+                    electionIds(currentList) !==
+                    electionIds(nextList)
+                ) {
+                    currentList.innerHTML = nextList.innerHTML;
+                }
+            }
+
+            // ELECTION DETAILS: Refresh only when availability changes.
+
+            const currentAvailability = document.getElementById(
+                "liveElectionAvailability"
+            );
+
+            const nextAvailability = fresh.getElementById(
+                "liveElectionAvailability"
+            );
+
+            if (
+                currentAvailability &&
+                nextAvailability &&
+                currentAvailability.dataset.active !==
+                nextAvailability.dataset.active
+            ) {
+                window.location.reload();
+            }
+
+        } catch (error) {
+            // Temporary connection failures must not interrupt the UI.
+            console.debug("Live election update unavailable.");
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    setInterval(updateElectionPage, 2000);
+
+    document.addEventListener(
+        "visibilitychange",
+        function () {
+            if (!document.hidden) {
+                updateElectionPage();
+            }
+        }
+    );
+
+    updateElectionPage();
+})();
+</script>
+
+</body>
+
+</html>

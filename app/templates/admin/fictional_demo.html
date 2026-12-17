@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fictional Voting Demonstration</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        h1, h2 {
+            color: #17365d;
+        }
+
+        .notice {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .candidate {
+            display: block;
+            padding: 18px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin: 12px 0;
+        }
+
+        button {
+            background: #17365d;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .receipt {
+            background: #e8f5e9;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Fictional Voting Demonstration</h1>
+
+    <div class="notice">
+        College project demonstration only.
+        No actual voter ballots are processed here.
+    </div>
+
+    {% if serial %}
+
+    <div class="receipt">
+        <h2>Transaction Successful</h2>
+        <p><strong>Receipt Serial Number:</strong></p>
+        <p>{{ serial }}</p>
+        <p>Saved locally. Firebase synchronization is automatic.</p>
+    </div>
+
+    <p>
+        <a href="{{ url_for('admin.fictional_demo') }}">
+            Start another simulation
+        </a>
+    </p>
+
+    {% else %}
+
+    <form method="POST"
+          action="{{ url_for('admin.fictional_demo') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        {% for candidate in candidates %}
+
+        <label class="candidate">
+            <input type="radio"
+                   name="candidate_name"
+                   value="{{ candidate }}"
+                   required>
+            {{ candidate }}
+        </label>
+
+        {% endfor %}
+
+        <button type="submit">Submit Simulated Vote</button>
+
+    </form>
+
+    {% endif %}
+
+    <h2>Synchronized Demonstration Results</h2>
+
+    <table>
+        <tr>
+            <th>Candidate Name</th>
+            <th>Synchronized Votes</th>
+        </tr>
+
+        {% for candidate, total in counts.items() %}
+        <tr>
+            <td>{{ candidate }}</td>
+            <td>{{ total }}</td>
+        </tr>
+        {% endfor %}
+
+        <tr>
+            <th>Total</th>
+            <th>{{ counts.values() | sum }}</th>
+        </tr>
+    </table>
+
+    <p>
+        <a href="{{ url_for('admin.fictional_demo') }}">
+            Refresh Results
+        </a>
+    </p>
+
+    <a href="{{ url_for('admin.dashboard') }}">
+        Back to Admin Dashboard
+    </a>
+
+</div>
+
+
+<section id="cloud-verification-section"
+         style="margin:24px auto;padding:20px;max-width:700px;
+                border:1px solid #d1d5db;border-radius:12px;
+                background:#ffffff;color:#1f2937;">
+
+    <h2>Firebase Verified Results</h2>
+
+    <p>Verify synchronized fictional records directly from Firebase.</p>
+
+    <button type="button" id="verify-cloud-btn"
+            style="background:#2563eb;color:white;padding:12px 20px;
+                   border:0;border-radius:8px;cursor:pointer;">
+        Verify Firebase Results
+    </button>
+
+    <p id="cloud-verification-status" role="status">
+        Verification not started.
+    </p>
+
+    <table id="cloud-results-table"
+           style="width:100%;border-collapse:collapse;"
+           hidden>
+        <thead>
+            <tr>
+                <th>Candidate Name</th>
+                <th>Verified Votes</th>
+            </tr>
+        </thead>
+        <tbody id="cloud-results-body"></tbody>
+        <tfoot>
+            <tr>
+                <th>Total Verified</th>
+                <th id="cloud-total">0</th>
+            </tr>
+        </tfoot>
+    </table>
+
+    <p id="cloud-verified-time"></p>
+
+    <small>
+        Results cover locally known synchronized fictional records only.
+    </small>
+
+</section>
+
+<script>
+document.getElementById("verify-cloud-btn").addEventListener(
+    "click", async function () {
+
+    const button = this;
+    const status = document.getElementById("cloud-verification-status");
+    const table = document.getElementById("cloud-results-table");
+    const body = document.getElementById("cloud-results-body");
+    const time = document.getElementById("cloud-verified-time");
+
+    button.disabled = true;
+    button.textContent = "Verifying...";
+    status.textContent = "Checking Firebase records. Please wait.";
+    table.hidden = true;
+    time.textContent = "";
+    body.replaceChildren();
+
+    try {
+
+        const response = await fetch(
+            {{ url_for('admin.verify_fictional_cloud') | tojson }},
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "X-CSRFToken": {{ csrf_token() | tojson }},
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Verification request failed.");
+        }
+
+        const data = await response.json();
+
+        if (!data.success) {
+            throw new Error(data.message || "Verification failed.");
+        }
+
+        for (const [candidate, votes] of Object.entries(data.counts)) {
+
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("td");
+            nameCell.textContent = candidate;
+
+            const voteCell = document.createElement("td");
+            voteCell.textContent = votes;
+
+            row.append(nameCell, voteCell);
+            body.appendChild(row);
+        }
+
+        document.getElementById("cloud-total").textContent = data.total;
+
+        time.textContent = "Last verified: " + data.verified_at;
+
+        status.textContent = "Firebase verification successful.";
+        status.style.color = "#15803d";
+
+        table.hidden = false;
+
+    } catch (error) {
+
+        status.textContent = error.message;
+        status.style.color = "#b91c1c";
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Verify Firebase Results";
+    }
+});
+</script>
+
+</body>
+</html>

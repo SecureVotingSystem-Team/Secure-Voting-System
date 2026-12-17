@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Biometric Registration</title>
+
+</head>
+
+<body>
+
+    <h1>Secure Voting System</h1>
+
+    <h2>Biometric Registration</h2>
+
+    <p>
+        Enter a username and register a Windows Hello
+        passkey for that voter.
+    </p>
+
+    <hr>
+
+    <label for="username">
+        Voter Username:
+    </label>
+
+    <br><br>
+
+    <input
+        type="text"
+        id="username"
+        placeholder="Enter username"
+        required
+    >
+
+    <br><br>
+
+    <button
+        type="button"
+        id="registerButton"
+    >
+        🔐 REGISTER PASSKEY
+    </button>
+
+    <br><br>
+
+    <p id="status"></p>
+
+    <hr>
+
+    <a href="{{ url_for('home') }}">
+        <button type="button">
+            HOME
+        </button>
+    </a>
+
+
+    <script>
+
+        const registerButton =
+            document.getElementById(
+                "registerButton"
+            );
+
+        const usernameInput =
+            document.getElementById(
+                "username"
+            );
+
+        const status =
+            document.getElementById(
+                "status"
+            );
+
+
+        // ====================================================
+        // CONVERT BASE64URL TO ARRAYBUFFER
+        // ====================================================
+
+        function base64urlToUint8Array(
+            base64url
+        ) {
+
+            const padding =
+                "=".repeat(
+                    (4 - base64url.length % 4) % 4
+                );
+
+            const base64 =
+                (
+                    base64url
+                    + padding
+                )
+                .replace(/-/g, "+")
+                .replace(/_/g, "/");
+
+            const binary =
+                atob(base64);
+
+            const bytes =
+                new Uint8Array(
+                    binary.length
+                );
+
+            for (
+                let i = 0;
+                i < binary.length;
+                i++
+            ) {
+
+                bytes[i] =
+                    binary.charCodeAt(i);
+
+            }
+
+            return bytes;
+
+        }
+
+
+        // ====================================================
+        // CONVERT ARRAYBUFFER TO BASE64URL
+        // ====================================================
+
+        function arrayBufferToBase64url(
+            buffer
+        ) {
+
+            const bytes =
+                new Uint8Array(
+                    buffer
+                );
+
+            let binary = "";
+
+            for (
+                let i = 0;
+                i < bytes.byteLength;
+                i++
+            ) {
+
+                binary += String.fromCharCode(
+                    bytes[i]
+                );
+
+            }
+
+            return btoa(binary)
+                .replace(/\+/g, "-")
+                .replace(/\//g, "_")
+                .replace(/=/g, "");
+
+        }
+
+
+        // ====================================================
+        // CONVERT REGISTRATION OPTIONS
+        // ====================================================
+
+        function prepareRegistrationOptions(
+            options
+        ) {
+
+            options.challenge =
+                base64urlToUint8Array(
+                    options.challenge
+                );
+
+            options.user.id =
+                base64urlToUint8Array(
+                    options.user.id
+                );
+
+            if (
+                options.excludeCredentials
+            ) {
+
+                options.excludeCredentials =
+                    options.excludeCredentials.map(
+                        function (credential) {
+
+                            return {
+
+                                ...credential,
+
+                                id:
+                                    base64urlToUint8Array(
+                                        credential.id
+                                    )
+
+                            };
+
+                        }
+                    );
+
+            }
+
+        }
+
+
+        // ====================================================
+        // CONVERT CREDENTIAL TO JSON
+        // ====================================================
+
+        function credentialToJSON(
+            credential
+        ) {
+
+            return {
+
+                id:
+                    credential.id,
+
+                rawId:
+                    arrayBufferToBase64url(
+                        credential.rawId
+                    ),
+
+                type:
+                    credential.type,
+
+                response: {
+
+                    clientDataJSON:
+                        arrayBufferToBase64url(
+                            credential.response.clientDataJSON
+                        ),
+
+                    attestationObject:
+                        arrayBufferToBase64url(
+                            credential.response.attestationObject
+                        )
+
+                },
+
+                clientExtensionResults:
+                    credential.getClientExtensionResults(),
+
+                authenticatorAttachment:
+                    credential.authenticatorAttachment
+
+            };
+
+        }
+
+
+        // ====================================================
+        // REGISTER PASSKEY
+        // ====================================================
+
+        registerButton.addEventListener(
+            "click",
+            async function () {
+
+                try {
+
+                    const username =
+                        usernameInput.value.trim();
+
+
+                    // ----------------------------------------
+                    // CHECK USERNAME
+                    // ----------------------------------------
+
+                    if (!username) {
+
+                        status.textContent =
+                            "Please enter a username.";
+
+                        return;
+
+                    }
+
+
+                    registerButton.disabled =
+                        true;
+
+                    status.textContent =
+                        "Creating voter identity...";
+
+
+                    // ----------------------------------------
+                    // REQUEST REGISTRATION OPTIONS
+                    // ----------------------------------------
+
+                    const response =
+                        await fetch(
+
+                            "{{ url_for('auth.biometric_register_options') }}",
+
+                            {
+
+                                method:
+                                    "POST",
+
+                                headers: {
+
+                                    "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type":
+                                        "application/json"
+
+                                },
+
+                                body:
+                                    JSON.stringify({
+
+                                        username:
+                                            username
+
+                                    })
+
+                            }
+
+                        );
+
+
+                    const data =
+                        await response.json();
+
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            data.message ||
+                            "Could not start registration."
+                        );
+
+                    }
+
+
+                    // ----------------------------------------
+                    // PREPARE OPTIONS
+                    // ----------------------------------------
+
+                    const options =
+                        JSON.parse(
+                            data.options
+                        );
+
+                    prepareRegistrationOptions(
+                        options
+                    );
+
+
+                    // ----------------------------------------
+                    // WINDOWS HELLO
+                    // ----------------------------------------
+
+                    status.textContent =
+                        "Please complete Windows Hello verification...";
+
+
+                    const credential =
+                        await navigator.credentials.create({
+
+                            publicKey:
+                                options
+
+                        });
+
+
+                    if (!credential) {
+
+                        throw new Error(
+                            "No passkey was created."
+                        );
+
+                    }
+
+
+                    // ----------------------------------------
+                    // SEND CREDENTIAL TO SERVER
+                    // ----------------------------------------
+
+                    status.textContent =
+                        "Saving passkey...";
+
+
+                    const credentialJSON =
+                        credentialToJSON(
+                            credential
+                        );
+
+
+                    const verifyResponse =
+                        await fetch(
+
+                            "{{ url_for('auth.biometric_register') }}",
+
+                            {
+
+                                method:
+                                    "POST",
+
+                                headers: {
+
+                                    "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type":
+                                        "application/json"
+
+                                },
+
+                                body:
+                                    JSON.stringify(
+                                        credentialJSON
+                                    )
+
+                            }
+
+                        );
+
+
+                    const result =
+                        await verifyResponse.json();
+
+
+                    if (
+                        !verifyResponse.ok ||
+                        !result.success
+                    ) {
+
+                        throw new Error(
+                            result.message ||
+                            "Biometric registration failed."
+                        );
+
+                    }
+
+
+                    // ----------------------------------------
+                    // SUCCESS
+                    // ----------------------------------------
+
+                    status.textContent =
+                        "✓ Passkey registered successfully for "
+                        + username
+                        + ".";
+
+                    registerButton.disabled =
+                        false;
+
+                }
+
+                catch (error) {
+
+                    console.error(error);
+
+                    status.textContent =
+                        "Registration error: "
+                        + error.message;
+
+                    registerButton.disabled =
+                        false;
+
+                }
+
+            }
+        );
+
+    </script>
+
+</body>
+
+</html>

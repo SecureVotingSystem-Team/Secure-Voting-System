@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CCTV Violation History</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 25px;
+            background: #f3f6f9;
+            color: #243447;
+        }
+
+        h1 {
+            color: #174a70;
+        }
+
+        .notice {
+            padding: 12px;
+            background: #fff3cd;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .violation {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 7px #00000015;
+        }
+
+        .violation img {
+            width: 100%;
+            border-radius: 5px;
+        }
+
+        .empty {
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        a {
+            color: #1769aa;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>CCTV Violation History</h1>
+
+    <p class="notice">
+        These images show possible phone detections.
+        Review each image before deciding whether a violation occurred.
+    </p>
+
+    <p>
+        <a href="{{ url_for('cctv.index') }}">Back to Live CCTV</a>
+        |
+        <a href="{{ url_for('admin.dashboard') }}">Back to Dashboard</a>
+    </p>
+
+    {% if images %}
+        <div class="gallery">
+            {% for image in images %}
+                <div class="violation">
+                    <img
+                        src="{{ url_for(
+                            'cctv.violation_image',
+                            filename=image.filename
+                        ) }}"
+                        alt="Possible phone detection snapshot"
+                        loading="lazy"
+                    >
+
+                    <p><strong>Detection:</strong> Possible phone detected</p>
+                    <p><strong>Time:</strong> {{ image.timestamp }}</p>
+                    <p>{{ image.filename }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty">
+            No violation snapshots have been saved yet.
+        </div>
+    {% endif %}
+</body>
+</html>

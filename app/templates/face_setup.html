@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Face Biometric Registration</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            text-align: center;
+            color: #17202a;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        video {
+            width: 100%;
+            margin-top: 20px;
+            border-radius: 8px;
+            background: black;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 5px;
+            background: #2471a3;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        .capture {
+            background: #229954;
+        }
+
+        .status {
+            margin-top: 18px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #2471a3;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Face Biometric Registration</h2>
+
+    <p>
+        Enter your voter username and capture your face
+        using your laptop webcam.
+    </p>
+
+    <label for="username">Voter Username</label>
+
+    <input
+        type="text"
+        id="username"
+        placeholder="Enter your username"
+        autocomplete="username"
+        required
+    >
+
+    <video
+        id="video"
+        autoplay
+        playsinline
+        muted
+    ></video>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <button id="startCamera">
+        START CAMERA
+    </button>
+
+    <button
+        id="captureButton"
+        class="capture"
+        disabled
+    >
+        CAPTURE & REGISTER FACE
+    </button>
+
+    <div id="status" class="status">
+        Camera is not started.
+    </div>
+
+    <a
+        href="{{ url_for('home') }}"
+        class="back"
+    >
+        Back to Home
+    </a>
+
+</div>
+
+<script>
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+
+    const usernameInput = document.getElementById("username");
+
+    const startCameraButton =
+        document.getElementById("startCamera");
+
+    const captureButton =
+        document.getElementById("captureButton");
+
+    const statusBox = document.getElementById("status");
+
+    let cameraStream = null;
+
+    startCameraButton.addEventListener("click", async function () {
+
+        try {
+
+            statusBox.textContent = "Starting camera...";
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user"
+                },
+                audio: false
+            });
+
+            video.srcObject = cameraStream;
+
+            await video.play();
+
+            captureButton.disabled = false;
+
+            statusBox.textContent =
+                "Camera started successfully. Position your face clearly.";
+
+        } catch (error) {
+
+            statusBox.textContent =
+                "Camera access failed: " + error.message;
+
+        }
+
+    });
+
+
+    captureButton.addEventListener("click", async function () {
+
+        const username = usernameInput.value.trim();
+
+        if (!username) {
+
+            statusBox.textContent =
+                "Please enter your voter username.";
+
+            return;
+
+        }
+
+        if (!cameraStream || video.videoWidth === 0) {
+
+            statusBox.textContent =
+                "Please start the camera first.";
+
+            return;
+
+        }
+
+        captureButton.disabled = true;
+
+        statusBox.textContent =
+            "Capturing face and registering biometric...";
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        const context = canvas.getContext("2d");
+
+        context.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        const image = canvas.toDataURL("image/jpeg", 0.9);
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('auth.biometric_face_register') }}",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "X-CSRFToken": {{ csrf_token() | tojson }},
+"Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        username: username,
+                        image: image
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.message || "Face registration failed."
+                );
+
+            }
+
+            statusBox.textContent =
+                data.message || "Face registered successfully.";
+
+        } catch (error) {
+
+            statusBox.textContent = error.message;
+
+        } finally {
+
+            captureButton.disabled = false;
+
+        }
+
+    });
+
+
+    function stopCamera() {
+
+        if (cameraStream) {
+
+            cameraStream.getTracks().forEach(track => track.stop());
+
+            cameraStream = null;
+
+        }
+
+    }
+
+    window.addEventListener("pagehide", stopCamera);
+
+</script>
+
+</body>
+</html>
