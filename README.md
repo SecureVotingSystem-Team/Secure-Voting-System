@@ -283,16 +283,12 @@ Important limitations:
 
 Developed as a collaborative academic group project.
 
-| Team member | GitHub profile | Actual contribution |
-| --- | --- | --- |
-| Susavan Jana | [susavan12](https://github.com/susavan12) | To be completed |
-| Member 2 | To be added | To be completed |
-| Member 3 | To be added | To be completed |
-| Member 4 | To be added | To be completed |
-| Member 5 | To be added | To be completed |
-| Member 6 (if applicable) | To be added | To be completed |
+| Team member | GitHub profile |
+|---|---|
+| Susavan Jana | [susavan12](https://github.com/susavan12) |
+| Krishnendu Guriya | [krishnenduguria](https://github.com/krishnenduguria) |
+| Debangan Mana | [debanganmana](https://github.com/debanganmana) |
 
-Update the table with the actual members and their contributions; add or remove rows as needed. The organization owner can invite members, assign appropriate repository access, and review pull requests. Prefer feature branches, peer review, and individual Git identities. Never include credentials or sensitive data in commits, screenshots or issues.
 
 ## Licensing and acknowledgements
 
