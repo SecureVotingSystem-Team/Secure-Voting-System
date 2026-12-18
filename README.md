@@ -286,7 +286,7 @@ Developed as a collaborative academic group project.
 | Team member | GitHub profile |
 |---|---|
 | Susavan Jana | [susavan12](https://github.com/susavan12) |
-| Krishnendu Guriya | [krishnenduguria](https://github.com/krishnenduguria) |
+| Krishnendu Guria | [krishnenduguria](https://github.com/krishnenduguria) |
 | Debangan Mana | [debanganmana](https://github.com/debanganmana) |
 
 
