@@ -274,7 +274,7 @@ def synchronize_aggregate_final(election):
         return _synchronize_aggregate_final_locked(fresh)
 
 
-def _synchronize_aggregate_final_locked(election):
+def _synchronize_aggregate_final_locked(election, *, require_readback=False):
     from app.services.evm_candidate_totals import calculate_evm_candidate_totals
     from app.services.main_totals_privacy import validate_main_final_totals, validate_disclosed_final_totals
     authorized(election)
@@ -302,7 +302,11 @@ def _synchronize_aggregate_final_locked(election):
     }
     client = MainFirebaseRESTClient()
     try:
-        create_verified_document(client, 'main_election_results', f'ELECTION-{election.id}-FINAL', fields)
+        document_id = f'ELECTION-{election.id}-FINAL'
+        if require_readback:
+            from app.services.pre_cleanup_final_sync import verify_or_create_final
+            return verify_or_create_final(client, document_id, fields, create_verified_document)
+        create_verified_document(client, 'main_election_results', document_id, fields)
     finally:
         client.close()
 

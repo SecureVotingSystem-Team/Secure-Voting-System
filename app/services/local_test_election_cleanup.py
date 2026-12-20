@@ -171,8 +171,48 @@ def _cleanup_locked(database, ids, execute=False, actor=None):
                 raise CleanupBlocked("Unexpected dependency: " + table)
         counts = {t:conn.execute(f"SELECT COUNT(*) FROM {q(t)} WHERE election_id IN ({marks})",ids).fetchone()[0] for t in DELETE_TABLES}
         counts["elections"] = len(ids)
+        cloud_ids = [eid for eid in ids if original_markers[eid] is None]
+        if cloud_ids:
+            if not normal_academic_cleanup_enabled():
+                raise CleanupBlocked("Normal academic cleanup configuration is required for final cloud verification.")
+            if len(cloud_ids) > 1:
+                raise CleanupBlocked("Select only one cloud-reporting election per deletion.")
+            if conn.execute("SELECT 1 FROM elections WHERE status='active' LIMIT 1").fetchone():
+                raise CleanupBlocked("Close active elections before performing cloud-verified cleanup.")
         if not execute:
             return counts
+        # Keep the SQLite write reservation and per-election lock while comparing the
+        # existing aggregate export. The ORM uses a separate read connection and
+        # releases its read transaction before local deletion.
+        cloud_verification = {
+            str(eid): {"mode": "local_test_no_cloud"}
+            for eid in ids if original_markers[eid] is not None
+        }
+        if cloud_ids:
+            from app.services.pre_cleanup_final_sync import ensure_final_synced_locked
+            for eid in cloud_ids:
+                try:
+                    proof = ensure_final_synced_locked(database, eid)
+                    local_total = conn.execute(
+                        "SELECT COUNT(*) FROM votes WHERE election_id=?", (eid,)
+                    ).fetchone()[0]
+                    if proof.get("verified") is not True or proof.get("total_votes") != local_total:
+                        raise CleanupBlocked("Final-result verification did not match local ballot count.")
+                    cloud_verification[str(eid)] = proof
+                except CleanupBlocked:
+                    raise
+                except Exception as exc:
+                    # Do not expose service-account paths, raw response data or credentials.
+                    allowed = {"FINAL_TOTALS_EXPORT_DISABLED", "INSUFFICIENT_BALLOTS",
+                               "INSUFFICIENT_BALLOTS_FOR_EXPORT", "INSUFFICIENT_CANDIDATES",
+                               "INSUFFICIENT_RESULT_DIVERSITY", "SMALL_CANDIDATE_GROUP",
+                               "MAIN_SYNC_DISABLED", "MAIN_SYNC_NOT_AUTHORIZED",
+                               "CLOUD_DATA_MISMATCH", "CLOUD_DOCUMENT_MISMATCH",
+                               "FIREBASE_HTTP_403", "FIREBASE_HTTP_404",
+                               "FINAL_READBACK_MISSING", "Final totals not permitted",
+                               "Aggregate reporting disabled", "Election not authorized"}
+                    code = str(exc) if str(exc) in allowed else type(exc).__name__
+                    raise CleanupBlocked("Firebase final result not verified; local records retained ("+code+").") from exc
         # Backup via a second reader while write lock prevents concurrent writers.
         backup_dir = Path(os.environ["LOCALAPPDATA"]) / "SecureVotingSystem" / "Backups"
         backup_dir.mkdir(parents=True, exist_ok=True)
@@ -207,13 +247,18 @@ def _cleanup_locked(database, ids, execute=False, actor=None):
         conn.execute(
             "CREATE TABLE IF NOT EXISTS local_cleanup_audit "
             "(id INTEGER PRIMARY KEY, recorded_at TEXT NOT NULL, actor TEXT NOT NULL, "
-            "selection_json TEXT NOT NULL, counts_json TEXT NOT NULL, backup_name TEXT NOT NULL)"
+            "selection_json TEXT NOT NULL, counts_json TEXT NOT NULL, backup_name TEXT NOT NULL, "
+            "cloud_verification_json TEXT NOT NULL DEFAULT '{}')"
         )
+        audit_columns = {r[1] for r in conn.execute("PRAGMA table_info(local_cleanup_audit)")}
+        if "cloud_verification_json" not in audit_columns:
+            conn.execute("ALTER TABLE local_cleanup_audit ADD COLUMN cloud_verification_json TEXT NOT NULL DEFAULT '{}'")
         conn.execute(
-            "INSERT INTO local_cleanup_audit(recorded_at,actor,selection_json,counts_json,backup_name) "
-            "VALUES(?,?,?,?,?)",
+            "INSERT INTO local_cleanup_audit(recorded_at,actor,selection_json,counts_json,backup_name,cloud_verification_json) "
+            "VALUES(?,?,?,?,?,?)",
             (datetime.now().astimezone().isoformat(), str(actor or "unknown"),
-             json.dumps(ids), json.dumps(counts, sort_keys=True), backup.name)
+             json.dumps(ids), json.dumps(counts, sort_keys=True), backup.name,
+             json.dumps(cloud_verification, sort_keys=True))
         )
         conn.commit()
         return counts

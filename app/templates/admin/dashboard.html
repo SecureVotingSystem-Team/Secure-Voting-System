@@ -523,13 +523,6 @@
         >
 
 
-        <label style="display:block;margin:12px 0">
-            <input type="checkbox" name="local_test" value="yes">
-            Fictional local test election (no Firebase export)
-        </label>
-        <p>Only elections marked here at creation can be permanently cleaned up.
-        Existing elections remain protected.</p>
-
         <label>
             Description
         </label>
@@ -2619,7 +2612,7 @@ function confirmReset() {
  <h2>Election Cleanup</h2>
 
  <p>Select elections to review their cleanup requirements.
- Local academic cleanup is available for eligible closed elections. Synchronization queues and protected records remain blocked.</p>
+ Eligible normal closed academic elections require matching Firebase final results before local deletion. Local tests remain local-only; protected records stay blocked.</p>
 
  <label>
    <input type="checkbox" id="cleanup-select-all">
@@ -2836,7 +2829,7 @@ function confirmReset() {
                 "Select elections and review them before continuing.";
         } else if (!reviewedElections.every(canDelete)) {
             actionMessage.textContent =
-                "Selected elections are not currently eligible: check academic configuration and dependencies. " +
+                "Selected elections are not currently eligible: check academic mode, active elections and protected dependencies. " +
                 "Protected dependencies remain blocked.";
         } else {
             actionMessage.textContent =
@@ -2947,7 +2940,7 @@ function confirmReset() {
         const names = reviewedElections.map(e => e.title + " (ID " + e.id + ")").join(", ");
         const confirmation = window.prompt(
             "Delete these selected CLOSED academic elections and associated local records?\n" +
-            names + "\nA private backup will be created. Existing Firebase documents are not removed. Type DELETE CLOSED ELECTIONS LOCALLY to confirm."
+            names + "\nNormal election totals will be synchronized and verified first. Local tests remain local-only. A private backup will be created. Firebase documents are never deleted here. Type DELETE CLOSED ELECTIONS LOCALLY to confirm."
         );
         if (confirmation !== "DELETE CLOSED ELECTIONS LOCALLY") return;
         actionRunning = true;
@@ -2972,7 +2965,7 @@ function confirmReset() {
             if (!response.ok || result.deletion_performed !== true) {
                 throw new Error(result.error || "Cleanup not completed.");
             }
-            window.alert("Local cleanup completed. A verified private backup was created.");
+            window.alert("Local cleanup completed. Required final-result verification passed. A verified private backup was created.");
             window.location.reload();
         } catch (error) {
             window.alert("Cleanup not confirmed: " + error.message + ". Refresh and review before retrying.");

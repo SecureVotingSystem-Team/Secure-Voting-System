@@ -518,17 +518,11 @@ def create_election():
 
         status = scheduled_status(start_date, end_date)
 
-    from app.services.local_test_election_cleanup import PREFIX, mark_new_test
-    local_test = request.form.get("local_test") == "yes"
-    if local_test:
-        if request.remote_addr not in ("127.0.0.1", "::1"):
-            return "Local test creation requires localhost.", 403
-        if vote_cloud_demo_enabled() or title == FICTIONAL_ELECTION_TITLE:
-            return "Local tests cannot use a cloud demo.", 403
-        title = PREFIX + title
-        if len(title) > 200:
-            return "Test election title is too long.", 400
-    elif title.startswith(PREFIX):
+    from app.services.local_test_election_cleanup import PREFIX
+    # Reject stale forms rather than silently submitting a cloud-eligible election.
+    if "local_test" in request.form:
+        return "Local test election creation has been retired. Refresh the dashboard.", 400
+    if title.startswith(PREFIX):
         return "Reserved test-election prefix.", 400
 
     privacy_mode = "secret"
@@ -562,10 +556,7 @@ def create_election():
             db.session.rollback()
             return "Required voting environment is unavailable.", 403
 
-    if local_test:
-        description = (description or "") + "\n\nFictional local test only. Cloud export prohibited."
-    else:
-        description = (description or '') + '\n\n' + 'Final aggregate disclosure policy: After election closure, exact candidate-wise vote totals may be stored in Firebase regardless of turnout. Individual ballots remain confidential.'
+    description = (description or '') + '\n\n' + 'Final aggregate disclosure policy: After election closure, exact candidate-wise vote totals may be stored in Firebase regardless of turnout. Individual ballots remain confidential.'
 
     election = Election(
         id=db.session.execute(__import__("sqlalchemy").text("SELECT COALESCE(MAX(election_id), 0) + 1 FROM election_id_registry")).scalar_one(),
@@ -588,17 +579,7 @@ def create_election():
         election
     )
 
-    if local_test:
-        try:
-            db.session.flush()
-            mark_new_test(election)
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception("Local test election creation failed")
-            return "Local test election creation failed.", 500
-    else:
-        db.session.commit()
+    db.session.commit()
 
 
     flash(
