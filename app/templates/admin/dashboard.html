@@ -523,6 +523,13 @@
         >
 
 
+        <label style="display:block;margin:12px 0">
+            <input type="checkbox" name="local_test" value="yes">
+            Fictional local test election (no Firebase export)
+        </label>
+        <p>Only elections marked here at creation can be permanently cleaned up.
+        Existing elections remain protected.</p>
+
         <label>
             Description
         </label>
@@ -2612,7 +2619,7 @@ function confirmReset() {
  <h2>Election Cleanup</h2>
 
  <p>Select elections to review their cleanup requirements.
- Genuine election records remain protected.</p>
+ Local academic cleanup is available for eligible closed elections. Synchronization queues and protected records remain blocked.</p>
 
  <label>
    <input type="checkbox" id="cleanup-select-all">
@@ -2635,7 +2642,6 @@ function confirmReset() {
    {% set cleanup_items = (election_data | list)
       + (archived_items | default([]) | list) %}
 
-   {% set cleanup_items = cleanup_items|rejectattr("election.is_archived")|list %}
 {% for item in cleanup_items | unique(attribute='election.id') %}
      {% set election = item.election %}
 
@@ -2756,7 +2762,7 @@ function confirmReset() {
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
-    deleteButton.textContent = "Delete Selected Elections";
+    deleteButton.textContent = "Delete Selected Closed Elections Locally";
 
     function styleButton(button, color) {
         button.style.background = color;
@@ -2801,10 +2807,7 @@ function confirmReset() {
     }
 
     function canDelete(election) {
-        return election.eligible_for_review &&
-            election.counts.votes === 0 &&
-            election.counts.voter_participation === 0 &&
-            !election.archived;
+        return election.deletion_authorized === true;
     }
 
     function canArchive(election) {
@@ -2833,8 +2836,8 @@ function confirmReset() {
                 "Select elections and review them before continuing.";
         } else if (!reviewedElections.every(canDelete)) {
             actionMessage.textContent =
-                "Permanent deletion is unavailable for protected, " +
-                "archived or vote-containing elections.";
+                "Selected elections are not currently eligible: check academic configuration and dependencies. " +
+                "Protected dependencies remain blocked.";
         } else {
             actionMessage.textContent =
                 "Selected elections are eligible for removal review.";
@@ -2937,8 +2940,44 @@ function confirmReset() {
         runBulkAction("archive");
     });
 
-    deleteButton.addEventListener("click", () => {
-        runBulkAction("delete");
+    deleteButton.addEventListener("click", async () => {
+        if (actionRunning || !validReview() || !reviewedElections.every(canDelete)) return;
+
+        const ids = selectedIds();
+        const names = reviewedElections.map(e => e.title + " (ID " + e.id + ")").join(", ");
+        const confirmation = window.prompt(
+            "Delete these selected CLOSED academic elections and associated local records?\n" +
+            names + "\nA private backup will be created. Existing Firebase documents are not removed. Type DELETE CLOSED ELECTIONS LOCALLY to confirm."
+        );
+        if (confirmation !== "DELETE CLOSED ELECTIONS LOCALLY") return;
+        actionRunning = true;
+        refreshBulkButtons();
+        review.disabled = true;
+        all.disabled = true;
+        boxes.forEach(box => box.disabled = true);
+        try {
+            const response = await fetch(
+                {{ url_for('admin.delete_local_test_elections') | tojson }},
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": {{ csrf_token() | tojson }}
+                    },
+                    body: JSON.stringify({ election_ids: ids, confirmation })
+                }
+            );
+            const result = await response.json();
+            if (!response.ok || result.deletion_performed !== true) {
+                throw new Error(result.error || "Cleanup not completed.");
+            }
+            window.alert("Local cleanup completed. A verified private backup was created.");
+            window.location.reload();
+        } catch (error) {
+            window.alert("Cleanup not confirmed: " + error.message + ". Refresh and review before retrying.");
+            window.location.reload();
+        }
     });
 
     refreshBulkButtons();
@@ -3010,7 +3049,7 @@ function confirmReset() {
                 const status = document.createElement("li");
 
                 status.textContent = election.deletion_authorized
-                    ? "Authorized for local test maintenance."
+                    ? "Authorized for local election cleanup."
                     : "Protected or not authorized for cleanup.";
 
                 status.style.color = election.deletion_authorized

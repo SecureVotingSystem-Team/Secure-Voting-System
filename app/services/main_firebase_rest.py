@@ -78,6 +78,9 @@ class MainFirebaseRESTClient:
 
 
 
+from app.services.election_activity_lock import guard_cloud_export
+
+@guard_cloud_export
 def synchronize_main_final_totals(election_id):
 
     from flask import current_app
@@ -193,6 +196,7 @@ def synchronize_main_final_totals(election_id):
         client.close()
 
 
+@guard_cloud_export
 def synchronize_main_receipts(election_id):
 
     import re

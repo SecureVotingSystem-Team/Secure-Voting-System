@@ -235,6 +235,8 @@ def create_app():
                 bind=db.engine,
                 tables=normal_tables
             )
+            from app.services.local_test_election_cleanup import initialize_local_test_registry
+            initialize_local_test_registry(db.engine)
 
     @app.route("/")
     def home():

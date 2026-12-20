@@ -518,6 +518,19 @@ def create_election():
 
         status = scheduled_status(start_date, end_date)
 
+    from app.services.local_test_election_cleanup import PREFIX, mark_new_test
+    local_test = request.form.get("local_test") == "yes"
+    if local_test:
+        if request.remote_addr not in ("127.0.0.1", "::1"):
+            return "Local test creation requires localhost.", 403
+        if vote_cloud_demo_enabled() or title == FICTIONAL_ELECTION_TITLE:
+            return "Local tests cannot use a cloud demo.", 403
+        title = PREFIX + title
+        if len(title) > 200:
+            return "Test election title is too long.", 400
+    elif title.startswith(PREFIX):
+        return "Reserved test-election prefix.", 400
+
     privacy_mode = "secret"
 
     if privacy_mode not in ("secret", "non_secret"):
@@ -549,7 +562,10 @@ def create_election():
             db.session.rollback()
             return "Required voting environment is unavailable.", 403
 
-    description = (description or '') + '\n\n' + 'Final aggregate disclosure policy: After election closure, exact candidate-wise vote totals may be stored in Firebase regardless of turnout. Individual ballots remain confidential.'
+    if local_test:
+        description = (description or "") + "\n\nFictional local test only. Cloud export prohibited."
+    else:
+        description = (description or '') + '\n\n' + 'Final aggregate disclosure policy: After election closure, exact candidate-wise vote totals may be stored in Firebase regardless of turnout. Individual ballots remain confidential.'
 
     election = Election(
         id=db.session.execute(__import__("sqlalchemy").text("SELECT COALESCE(MAX(election_id), 0) + 1 FROM election_id_registry")).scalar_one(),
@@ -572,7 +588,17 @@ def create_election():
         election
     )
 
-    db.session.commit()
+    if local_test:
+        try:
+            db.session.flush()
+            mark_new_test(election)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception("Local test election creation failed")
+            return "Local test election creation failed.", 500
+    else:
+        db.session.commit()
 
 
     flash(
@@ -1777,16 +1803,7 @@ def review_election_cleanup():
             "counts": counts,
             "eligible_for_review": eligible,
             "deletion_authorized": (
-                eligible
-                and __import__("os").getenv(
-                    "LOCAL_TEST_MAINTENANCE_ENABLED", "false"
-                ).lower() == "true"
-                and str(election.id) in {
-                    value.strip()
-                    for value in __import__("os").getenv(
-                        "LOCAL_TEST_AUTHORIZED_ELECTION_IDS", ""
-                    ).split(",")
-                }
+                eligible and _local_test_review(election.id)
             )
         })
 
@@ -1795,3 +1812,61 @@ def review_election_cleanup():
         deletion_performed=False,
         authorization_required=True
     )
+
+
+# Local-only test maintenance. All existing removal and archive protections remain.
+def _local_test_database():
+    from pathlib import Path
+    if vote_cloud_demo_enabled():
+        raise PermissionError("Cloud demo database is not eligible.")
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        raise PermissionError("Local access required.")
+    url = db.engine.url
+    expected = Path(current_app.instance_path, "secure_voting.db").resolve()
+    if url.get_backend_name() != "sqlite" or not url.database:
+        raise PermissionError("Local SQLite required.")
+    if Path(url.database).resolve() != expected or url.query:
+        raise PermissionError("Unexpected database path.")
+    return expected
+
+
+def _local_test_review(eid):
+    from app.services.local_test_election_cleanup import cleanup
+    try:
+        cleanup(_local_test_database(), [eid])
+        return True
+    except Exception:
+        return False
+
+
+@admin_bp.route("/election-cleanup/delete-local-test", methods=["POST"])
+@login_required
+def delete_local_test_elections():
+    from flask_login import login_fresh
+    from flask_wtf.csrf import validate_csrf
+    from wtforms.validators import ValidationError
+    from app.services.local_test_election_cleanup import cleanup, CleanupBlocked
+
+    if not admin_required() or not login_fresh():
+        return jsonify(error="Fresh administrator login required."), 403
+    try:
+        validate_csrf(request.headers.get("X-CSRFToken"))
+    except ValidationError:
+        return jsonify(error="Invalid CSRF token."), 400
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or payload.get("confirmation") != "DELETE CLOSED ELECTIONS LOCALLY":
+        return jsonify(error="Explicit confirmation required."), 400
+    actor = current_user.get_id()
+    ids = payload.get("election_ids")
+    try:
+        database = _local_test_database()
+        # Release any ORM read transaction before taking the SQLite write lock.
+        db.session.rollback()
+        counts = cleanup(database, ids, execute=True, actor=actor)
+    except (CleanupBlocked, PermissionError) as exc:
+        return jsonify(error=str(exc)), 409
+    except Exception:
+        current_app.logger.exception("Local test cleanup failed")
+        return jsonify(error="Cleanup blocked. Check server log."), 500
+    current_app.logger.warning("Academic/local election cleanup committed: actor=%s ids=%s counts=%s", actor, ids, counts)
+    return jsonify(deletion_performed=True, counts=counts)

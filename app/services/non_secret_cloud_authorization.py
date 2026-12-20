@@ -7,6 +7,9 @@ from app.services.main_backup_security import (
 
 
 def require_non_secret_cloud_authorization(election_id):
+    from app.services.local_test_election_cleanup import is_local_test
+    if is_local_test(election_id):
+        raise PermissionError("LOCAL_TEST_EXPORT_BLOCKED")
 
     require_main_backup_environment()
 

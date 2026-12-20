@@ -8,6 +8,10 @@ from google.auth.exceptions import TransportError, RefreshError
 
 
 def classify_main_firebase_error(error):
+    from app.services.election_activity_lock import ElectionActivityBusy
+    if isinstance(error, ElectionActivityBusy):
+        return "retry", "ELECTION_ACTIVITY_BUSY"
+
 
     if isinstance(error, SSLError):
         return "blocked", "TLS_VERIFICATION_FAILED"

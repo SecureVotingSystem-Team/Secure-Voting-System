@@ -11,6 +11,10 @@ def calculate_evm_candidate_totals(election_id, *, for_export=True):
     if type(election_id) is not int or election_id <= 0:
         raise ValueError("INVALID_ELECTION_ID")
 
+    from app.services.local_test_election_cleanup import is_local_test
+    if for_export and is_local_test(election_id):
+        raise PermissionError("LOCAL_TEST_EXPORT_BLOCKED")
+
     election = db.session.get(Election, election_id)
 
     if election is None:

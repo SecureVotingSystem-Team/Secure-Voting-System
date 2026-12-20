@@ -108,7 +108,8 @@ def aggregate_overview():
             )
         )
 
-    closed_ids = {e.id for e in query.all()}
+    from app.services.local_test_election_cleanup import is_local_test
+    closed_ids = {e.id for e in query.all() if not is_local_test(e.id)}
 
     with _overview_lock:
         records = dict(_overview_records)
@@ -210,6 +211,9 @@ def auto_authorize():
 
 
 def authorized(election):
+    from app.services.local_test_election_cleanup import is_local_test
+    if is_local_test(election.id):
+        raise PermissionError("LOCAL_TEST_EXPORT_BLOCKED")
     require_main_backup_environment()
     if os.getenv('CLOUD_AGGREGATE_REPORTING_ENABLED', 'false').lower() != 'true':
         raise PermissionError('Aggregate reporting disabled')
@@ -260,6 +264,17 @@ def dashboard_status(election):
         return {'percent': None, 'message': 'Cloud verification unavailable', 'timestamp': None}
 
 def synchronize_aggregate_final(election):
+    from app.services.election_activity_lock import election_activity, current_database
+    election_id = election.id
+    with election_activity(current_database(), election_id):
+        db.session.rollback()
+        fresh = db.session.get(Election, election_id, populate_existing=True)
+        if fresh is None:
+            raise PermissionError("ELECTION_NOT_FOUND")
+        return _synchronize_aggregate_final_locked(fresh)
+
+
+def _synchronize_aggregate_final_locked(election):
     from app.services.evm_candidate_totals import calculate_evm_candidate_totals
     from app.services.main_totals_privacy import validate_main_final_totals, validate_disclosed_final_totals
     authorized(election)
@@ -299,36 +314,41 @@ def _run_reporting(app, stop_event):
             return
         with app.app_context():
             election_ids = [row[0] for row in db.session.query(Election.id).all()] if auto_authorize() else app.config.get('MAIN_AUTHORIZED_ELECTION_IDS', ())
+            from app.services.local_test_election_cleanup import is_local_test
+            election_ids = [eid for eid in election_ids if not is_local_test(eid)]
             db.session.rollback()
             for election_id in election_ids:
                 if stop_event.is_set():
                     break
+                closed = False
+                final_attempt = False
                 try:
                     reporting_heartbeat()
-                    closed = False
-                    final_attempt = False
-                    election = db.session.get(Election, election_id)
-                    if election is None:
-                        continue
-                    authorized(election)
-                    doc_id, fields = snapshot(election)
-                    closed = election.status == 'closed'
-                    db.session.rollback()
-                    client = MainFirebaseRESTClient()
-                    try:
-                        if not read_snapshot(client, doc_id, fields):
-                            create_verified_document(client, 'election_turnout', doc_id, fields)
+                    from app.services.election_activity_lock import election_activity, current_database
+                    with election_activity(current_database(), election_id):
+                        db.session.rollback()
+                        election = db.session.get(Election, election_id, populate_existing=True)
+                        if election is None:
+                            continue
+                        authorized(election)
+                        doc_id, fields = snapshot(election)
+                        closed = election.status == 'closed'
+                        db.session.rollback()
+                        client = MainFirebaseRESTClient()
+                        try:
                             if not read_snapshot(client, doc_id, fields):
-                                raise RuntimeError('Snapshot readback missing')
-                    finally:
-                        client.close()
-                    reporting_heartbeat(cloud_verified=True)
-                    log.info('Aggregate snapshot verified for election %s', election_id)
-                    if closed and app.config.get('MAIN_FINAL_TOTALS_ENABLED', False):
-                        final_attempt = True
-                        synchronize_aggregate_final(db.session.get(Election, election_id))
+                                create_verified_document(client, 'election_turnout', doc_id, fields)
+                                if not read_snapshot(client, doc_id, fields):
+                                    raise RuntimeError('Snapshot readback missing')
+                        finally:
+                            client.close()
                         reporting_heartbeat(cloud_verified=True)
-                        record_final_status(election_id, "synced")
+                        log.info('Aggregate snapshot verified for election %s', election_id)
+                        if closed and app.config.get('MAIN_FINAL_TOTALS_ENABLED', False):
+                            final_attempt = True
+                            _synchronize_aggregate_final_locked(db.session.get(Election, election_id, populate_existing=True))
+                            reporting_heartbeat(cloud_verified=True)
+                            record_final_status(election_id, "synced")
                 except PermissionError as exc:
                     if final_attempt or closed:
                         category = (

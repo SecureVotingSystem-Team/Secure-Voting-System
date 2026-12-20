@@ -533,7 +533,13 @@ def cast_vote(election_id):
 
     try:
 
-        if election.privacy_mode == "non_secret":
+        from app.services.local_test_election_cleanup import is_local_test
+        if is_local_test(election.id):
+            if election.privacy_mode != "secret":
+                raise PermissionError("LOCAL_TEST_SECRET_ONLY")
+            # Local-only ballots: do not enqueue any cloud transmission.
+            pass
+        elif election.privacy_mode == "non_secret":
             queue_non_secret_vote(
                 vote, candidate, election, data
             )
